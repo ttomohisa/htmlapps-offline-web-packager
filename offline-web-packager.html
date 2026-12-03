@@ -102,8 +102,9 @@
     .dropzone[aria-disabled="true"] { cursor:not-allowed; opacity:.58; transform:none; }
     .dropzone svg { width:26px; height:26px; color:var(--accent); }
     .dropzone strong { display:block; margin-top:7px; font-size:15px; letter-spacing:-.01em; }
-    .dropzone span { display:block; margin-top:4px; color:var(--muted); font-size:12px; }
-    .quick-guide { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:0 20px 18px; }
+    .dropzone-description { display:block; margin-top:4px; color:var(--muted); font-size:12px; }
+    .dropzone .picker-copy { display:none; }
+    .quick-guide { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 20px 18px; }
     .quick-guide-item { min-width:0; padding:12px 13px; border:1px solid color-mix(in srgb,var(--line) 84%,transparent); border-radius:13px; background:#fcfcfb; }
     .quick-guide-item strong { display:block; font-size:12px; }
     .quick-guide-item p { margin:4px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
@@ -202,10 +203,6 @@
     .error-detail { margin-top:8px; }
     .error-detail summary { color:var(--muted); font-size:11px; cursor:pointer; }
     .error-detail code { display:block; margin-top:7px; padding:8px; border-radius:8px; background:rgba(255,255,255,.68); color:var(--muted); font-size:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .privacy-strip { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:start; margin-top:18px; padding:14px 16px; border:1px solid color-mix(in srgb,var(--line) 88%,transparent); border-radius:15px; background:var(--surface); }
-    .privacy-strip svg { width:20px; height:20px; margin-top:1px; color:var(--accent); }
-    .privacy-strip strong { display:block; font-size:12px; }
-    .privacy-strip p { margin:3px 0 0; color:var(--muted); font-size:11px; }
     .build-details { margin-top:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line); }
     .build-details>summary { display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 2px;cursor:pointer;list-style:none;font-size:14px;font-weight:650;color:var(--text); }
     .build-details>summary::-webkit-details-marker { display:none; }
@@ -260,6 +257,10 @@
     @media (max-width:760px) {
       .main { padding-top:18px; padding-bottom:42px; }
       .local-badge { display:none; }
+      .dropzone { min-height:72px; padding:14px; border-style:solid; }
+      .dropzone .drop-copy { display:none; }
+      .dropzone .picker-copy { display:inline; }
+      .dropzone-description { margin:0; }
       .input-grid { grid-template-columns:1fr; }
       .input-button { min-height:72px; }
       .quick-guide { grid-template-columns:1fr; }
@@ -371,16 +372,15 @@
           <span><span class="input-label" data-i18n="folderButton">フォルダ</span><span class="input-note" data-i18n="folderNote">Webページ一式をまとめて読み込み</span></span>
         </button>
       </div>
-      <div class="dropzone" id="dropzone" data-active="false" role="button" tabindex="0" data-i18n-aria-label="dropAria" aria-label="HTMLまたはZIPを選択、またはHTML・ZIP・フォルダをドラッグ＆ドロップ">
+      <div class="dropzone" id="dropzone" data-active="false" role="button" tabindex="0" aria-labelledby="dropzoneTitle" aria-describedby="dropzoneDescription">
         <div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 13v6h14v-6"/></svg>
-          <strong data-i18n="dropTitle">ここにドラッグ＆ドロップ</strong>
-          <span data-i18n="dropBody">クリックしてHTML / ZIPを選択することもできます</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-4-4 4 4 4-4"/><path d="M5 13v6h14v-6"/></svg>
+          <strong id="dropzoneTitle"><span class="drop-copy" data-i18n="dropTitle">ここにドラッグ＆ドロップ</span><span class="picker-copy" data-i18n="pickerTitle">HTML / ZIPを選択</span></strong>
+          <span id="dropzoneDescription" class="dropzone-description"><span class="drop-copy" data-i18n="dropBody">クリックしてHTML / ZIPを選択することもできます</span></span>
         </div>
       </div>
       <div class="quick-guide" aria-label="Quick guide">
         <div class="quick-guide-item"><strong data-i18n="guideTitle1">まず何を選べばよい？</strong><p data-i18n="guideBody1">ページ1枚だけならHTML、関連ファイルもあるならZIPかフォルダがおすすめです。</p></div>
-        <div class="quick-guide-item"><strong data-i18n="guideTitle2">変換できないときは？</strong><p data-i18n="guideBody2">理由を一覧で表示します。成功扱いにせず、何を直せばよいか分かる形にします。</p></div>
         <div class="quick-guide-item"><strong data-i18n="guideTitle3">作成後の扱いは？</strong><p data-i18n="guideBody3">生成したHTMLはそのまま保存できます。元の入力はサーバーへ送信しません。</p></div>
       </div>
       <div class="busy-row" id="busyRow" data-visible="false" role="status" aria-live="polite">
@@ -458,12 +458,6 @@
       </div>
     </section>
 
-    <section class="privacy-strip" aria-label="Privacy">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="M9 12h6"/></svg>
-      <div><strong data-i18n="privacyTitle">このアプリ自身は完全ローカル処理です</strong><p data-i18n="privacyBody">追加したHTML、ZIP、画像、JavaScript等を外部サーバーへ送信しません。読み込んだHTMLやJavaScriptも解析中に実行しません。生成HTMLの実行時動作は、元のHTML / JavaScriptに依存します。</p></div>
-    </section>
-
-
   </main>
 
   <footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">—</span><span aria-hidden="true">·</span><span>MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-offline-web-packager" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
@@ -486,7 +480,7 @@
     <div class="dialog-header"><h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2><button class="dialog-close" id="closeHelpButton" type="button" data-i18n-aria-label="close" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg></button></div>
     <div class="dialog-body">
       <h3 data-i18n="helpBasicsTitle">基本操作</h3>
-      <ol><li data-i18n="helpStep1">HTML、ZIP、またはフォルダを追加します。ドラッグ＆ドロップも使えます。</li><li data-i18n="helpStep2">ZIPやフォルダでは、フォルダ構成を保ったままファイルを読み込みます。</li><li data-i18n="helpStep3">複数のHTMLがある場合は、自動検出した開始HTMLを確認して必要なら変更します。</li></ol>
+      <ol><li data-i18n="helpStep1">HTML、ZIP、またはフォルダを選びます。PCではドラッグ＆ドロップも使えます。</li><li data-i18n="helpStep2">ZIPやフォルダでは、フォルダ構成を保ったままファイルを読み込みます。</li><li data-i18n="helpStep3">複数のHTMLがある場合は、自動検出した開始HTMLを確認して必要なら変更します。</li></ol>
       <p data-i18n="helpReport">確認結果の下でファイル名を編集し、「確認レポートを保存」で現在の結果を .txt として保存できます。変換できない場合も利用できます。入力や開始HTMLを変えると以前のレポートは保存できません。レポートは静的解析の記録で、安全性を保証しません。</p>
       <h3 data-i18n="helpSafetyTitle">読み込み時の安全設計</h3>
       <ul><li data-i18n="helpSafety1">読み込んだHTMLやJavaScriptを、このアプリが勝手に実行することはありません。</li><li data-i18n="helpSafety2">ZIP内の「../」や絶対パスなど、フォルダの外側を指すファイル名は拒否します。</li><li data-i18n="helpSafety3">このアプリはマルウェアスキャナーではありません。「安全なHTML」と判定する機能ではありません。</li></ul>
@@ -1852,7 +1846,7 @@ SOFTWARE.
     (() => {
       'use strict';
       const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Offline Web Packager","nameJa":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4","description":"Analyze local HTML, ZIP, or web-page folders entirely in the browser and package supported static pages into one HTML file without uploading input data.","descriptionJa":"手元のHTML、ZIP、Webページ一式をブラウザ内だけで解析し、対応範囲の静的ページを1つのHTMLにまとめます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-offline-web-packager"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":2,"selfExtractWarningMb":1}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T09:33:42.0035974Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4"},"dependencies":[]};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T09:43:46.1275137Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4"},"dependencies":[]};
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const Core = window.OfflineWebPackagerCore;
       if (!Core) throw new Error('OfflineWebPackagerCore was not initialized.');
@@ -1861,8 +1855,8 @@ SOFTWARE.
         ja: {
           brandMeta:"Webページを1つのHTMLへ", languageSwitch:"英語に切り替え", workflowLabel:"作業の流れ", stepAdd:"ファイルを追加", stepCheck:"確認", stepCreate:"HTMLを作成", stepSave:"保存", mobileActionLabel:"次の操作", helpTitle:"使い方と注意事項", close:"閉じる",
           pageTitle:"Webページを1つのHTMLにまとめる", lead:"HTML、ZIP、フォルダを端末内で読み込み、構成を確認して、対応範囲なら1つのHTMLを作成します。", localBadge:"完全ローカル処理",
-          inputTitle:"ページ一式を追加", inputBody:"手元のHTML、ZIP、またはWebページのフォルダを選んでください。", htmlButton:"HTMLファイル", htmlNote:"1つのHTMLを確認", zipButton:"ZIP", zipNote:"フォルダ構成を保って展開", folderButton:"フォルダ", folderNote:"Webページ一式をまとめて読み込み", guideTitle1:"まず何を選べばよい？", guideBody1:"ページ1枚だけならHTML、関連ファイルもあるならZIPかフォルダがおすすめです。", guideTitle2:"変換できないときは？", guideBody2:"理由を一覧で表示します。成功扱いにせず、何を直せばよいか分かる形にします。", guideTitle3:"作成後の扱いは？", guideBody3:"生成したHTMLはそのまま保存できます。元の入力はサーバーへ送信しません。",
-          dropAria:"HTMLまたはZIPを選択、またはHTML・ZIP・フォルダをドラッグ＆ドロップ", dropTitle:"ここにドラッグ＆ドロップ", dropBody:"クリックしてHTML / ZIPを選択することもできます", reading:"読み込んでいます…", analyzing:"構成を確認しています…", packaging:"HTMLを作成して確認しています…", cancelOperation:"キャンセル", cancelling:"キャンセルしています…", cancelled:"処理をキャンセルしました", progressZipIndex:"ZIPの内容を確認しています…", progressZipExtract:"ZIPを展開しています…", progressInputIndex:"ファイルを確認しています…", progressAnalyzeIndex:"ファイル一覧を確認しています…", progressAnalyzeScan:"参照関係を確認しています…", progressPackagePrepare:"HTMLを準備しています…", progressPackageEmbed:"ファイルを取り込んでいます…", progressPackageVerify:"作成後の確認をしています…",
+          inputTitle:"ページ一式を追加", inputBody:"手元のHTML、ZIP、またはWebページのフォルダを選んでください。", htmlButton:"HTMLファイル", htmlNote:"1つのHTMLを確認", zipButton:"ZIP", zipNote:"フォルダ構成を保って展開", folderButton:"フォルダ", folderNote:"Webページ一式をまとめて読み込み", guideTitle1:"まず何を選べばよい？", guideBody1:"ページ1枚だけならHTML、関連ファイルもあるならZIPかフォルダがおすすめです。", guideTitle3:"作成後の扱いは？", guideBody3:"生成したHTMLはそのまま保存できます。元の入力はサーバーへ送信しません。",
+          dropTitle:"ここにドラッグ＆ドロップ", pickerTitle:"HTML / ZIPを選択", dropBody:"クリックしてHTML / ZIPを選択することもできます", reading:"読み込んでいます…", analyzing:"構成を確認しています…", packaging:"HTMLを作成して確認しています…", cancelOperation:"キャンセル", cancelling:"キャンセルしています…", cancelled:"処理をキャンセルしました", progressZipIndex:"ZIPの内容を確認しています…", progressZipExtract:"ZIPを展開しています…", progressInputIndex:"ファイルを確認しています…", progressAnalyzeIndex:"ファイル一覧を確認しています…", progressAnalyzeScan:"参照関係を確認しています…", progressPackagePrepare:"HTMLを準備しています…", progressPackageEmbed:"ファイルを取り込んでいます…", progressPackageVerify:"作成後の確認をしています…",
           errorTitle:"読み込めませんでした", htmlEncodingUnsupported:"HTMLの文字コードを読み取れません。文字コードの指定を確認するか、UTF-8で保存し直してください。", packageVerificationFailed:"作成したHTMLに未解決の参照が見つかったため、保存できません。", packageReferenceUnresolved:"単一HTMLに取り込めないファイル参照があります。", technicalDetail:"技術的な詳細",
           sourceType:"入力", fileCount:"ファイル", htmlCount:"HTML", totalSize:"合計サイズ", entryHtml:"開始HTML", filesTitle:"読み込んだファイル", clear:"別のファイルに切り替える", createHtml:"1つのHTMLを作成",
           reportFilename:"確認レポートのファイル名 (.txt)", saveReport:"確認レポートを保存", reportTitle:"確認レポート", reportPayloadOmitted:"埋め込み内容は省略", reportNote:"変換できない場合も、現在の確認結果をテキストで保存できます。ソース本文は含めません。", reportSaved:"確認レポートのダウンロードを開始しました", reportOpened:"確認レポートを新しいタブに開きました。ブラウザの保存機能を使ってください。", reportUnsupported:"このブラウザでは確認レポートを保存できません。", reportLimitation:"静的解析の記録です。マルウェアスキャナーではなく、入力や生成HTMLの安全性、実行時の動作を保証しません。ファイル名や参照先など、表示された技術的な詳細を含むため、共有前に内容を確認してください。", helpReport:"確認結果の下でファイル名を編集し、「確認レポートを保存」で現在の結果を .txt として保存できます。変換できない場合も利用できます。ソース本文は含めませんが、ファイル名や参照先などの詳細は含みます。共有前に確認してください。入力や開始HTMLを変えると以前のレポートは保存できません。静的解析の記録であり、安全性を保証しません。",
@@ -1872,9 +1866,8 @@ SOFTWARE.
           statusReviewTitle:"確認が必要です", statusReviewBody:"変換を妨げると断定できる問題はありませんが、確認しておきたい点があります。",
           statusBlockedTitle:"このままでは1ファイルにできません", statusBlockedBody:"v1では自動変換しない構成、または必要ファイルの不足が見つかりました。",
           issueBlock:"変換できない理由", issueWarning:"確認事項", refsChecked:"参照確認", analysisOk:"静的解析でたどれた範囲では、未解決のローカルファイル参照や対応外の構成は見つかりませんでした。",
-          privacyTitle:"このアプリ自身は完全ローカル処理です", privacyBody:"追加したHTML、ZIP、画像、JavaScript等を外部サーバーへ送信しません。読み込んだHTMLやJavaScriptも解析中に実行しません。生成HTMLの実行時動作は、元のHTML / JavaScriptに依存します。",
           buildInfo:"アプリ情報", appVersion:"バージョン", appLicense:"ライセンス", builtAt:"生成日時", licenseTextTitle:"ライセンス全文",
-          helpBasicsTitle:"基本操作", helpStep1:"HTML、ZIP、またはフォルダを追加します。ドロップ領域はHTML / ZIPのクリック選択にも使えます。", helpStep2:"開始HTMLからCSS、通常のJavaScript、画像、フォントなどの参照をたどります。", helpStep3:"「1つのHTMLにまとめられます」と表示されたら「HTMLを作成」→「HTMLを保存」で完了します。",
+          helpBasicsTitle:"基本操作", helpStep1:"HTML、ZIP、またはフォルダを選びます。PCではドラッグ＆ドロップも使えます。", helpStep2:"開始HTMLからCSS、通常のJavaScript、画像、フォントなどの参照をたどります。", helpStep3:"「1つのHTMLにまとめられます」と表示されたら「HTMLを作成」→「HTMLを保存」で完了します。",
           helpSafetyTitle:"解析時の安全設計", helpEncoding:"文字コードはHTMLの指定を読み取り、UTF-8で書き出します。文字コードの指定がないページはUTF-8で保存してから追加してください。", helpLimitsTitle:"大きな入力", helpBrowserTitle:"このブラウザで使える機能", helpBrowserFolder:"フォルダ選択", helpBrowserZip:"圧縮ZIPの展開", helpBrowserSave:"HTMLの保存", browserAvailable:"利用できます", browserFallback:"代替動作で利用できます", browserUnavailable:"利用できません", helpLimit1:"1ファイルは50 MBまでです。", helpLimit2:"入力全体は100 MB、ファイル数は2,000件までです。", helpLimit3:"ZIPは展開前にファイル数・展開後サイズ・極端な圧縮率を確認します。", helpSafety1:"読み込んだHTMLやJavaScriptを、このアプリが勝手に実行することはありません。", helpSafety2:"ZIP内の「../」や絶対パスなど、フォルダの外側を指すファイル名は拒否します。", helpSafety3:"このアプリはマルウェアスキャナーではありません。「安全なHTML」と判定する機能ではありません。",
           helpPrivacyTitle:"プライバシー", helpPrivacyBody:"このアプリ自身は完全ローカル処理です。入力ファイルをサーバーへ送信しません。生成HTMLの実行時動作は元のHTML / JavaScriptに依存します。",
           confirmTitle:"確認", replaceMessage:"現在読み込んでいるファイルを解除して、新しい入力に置き換えますか？", replace:"置き換える", cancel:"キャンセル", clearTitle:"読み込みを解除", clearMessage:"現在読み込んでいるファイルをこのアプリから解除します。元のファイルは削除されません。", clearAction:"解除する",
@@ -1884,8 +1877,8 @@ SOFTWARE.
         en: {
           brandMeta:"Web pages into one HTML", languageSwitch:"Switch to Japanese", workflowLabel:"Workflow", stepAdd:"Add files", stepCheck:"Check", stepCreate:"Create HTML", stepSave:"Save", mobileActionLabel:"Next action", helpTitle:"How to use & notes", close:"Close",
           pageTitle:"Combine a web page into one HTML file", lead:"Load an HTML file, ZIP, or folder locally, check its structure, and create one HTML file when the page is supported.", localBadge:"Fully local processing",
-          inputTitle:"Add the page files", inputBody:"Choose an HTML file, ZIP, or folder containing the web page.", htmlButton:"HTML file", htmlNote:"Check a single HTML file", zipButton:"ZIP", zipNote:"Expand while keeping paths", folderButton:"Folder", folderNote:"Load the complete page folder", guideTitle1:"Which input should I choose?", guideBody1:"Use HTML for a single page. If there are related files, ZIP or folder input is usually the best choice.", guideTitle2:"What if it cannot be packaged?", guideBody2:"The app lists the reasons instead of treating a broken result as success, so you can see what needs attention.", guideTitle3:"What happens after creation?", guideBody3:"You can save the generated HTML as-is. Your original input is not uploaded to a server.",
-          dropAria:"Choose HTML or ZIP, or drag and drop HTML, ZIP, or a folder", dropTitle:"Drag & drop here", dropBody:"Click to choose HTML / ZIP, or drop a folder", reading:"Reading files…", analyzing:"Checking the page structure…", packaging:"Creating and verifying HTML…", cancelOperation:"Cancel", cancelling:"Cancelling…", cancelled:"Processing cancelled", progressZipIndex:"Checking ZIP contents…", progressZipExtract:"Extracting ZIP…", progressInputIndex:"Checking files…", progressAnalyzeIndex:"Checking file list…", progressAnalyzeScan:"Checking references…", progressPackagePrepare:"Preparing HTML…", progressPackageEmbed:"Embedding files…", progressPackageVerify:"Running the post-build check…",
+          inputTitle:"Add the page files", inputBody:"Choose an HTML file, ZIP, or folder containing the web page.", htmlButton:"HTML file", htmlNote:"Check a single HTML file", zipButton:"ZIP", zipNote:"Expand while keeping paths", folderButton:"Folder", folderNote:"Load the complete page folder", guideTitle1:"Which input should I choose?", guideBody1:"Use HTML for a single page. If there are related files, ZIP or folder input is usually the best choice.", guideTitle3:"What happens after creation?", guideBody3:"You can save the generated HTML as-is. Your original input is not uploaded to a server.",
+          dropTitle:"Drag & drop here", pickerTitle:"Choose HTML / ZIP", dropBody:"Click to choose HTML / ZIP, or drop a folder", reading:"Reading files…", analyzing:"Checking the page structure…", packaging:"Creating and verifying HTML…", cancelOperation:"Cancel", cancelling:"Cancelling…", cancelled:"Processing cancelled", progressZipIndex:"Checking ZIP contents…", progressZipExtract:"Extracting ZIP…", progressInputIndex:"Checking files…", progressAnalyzeIndex:"Checking file list…", progressAnalyzeScan:"Checking references…", progressPackagePrepare:"Preparing HTML…", progressPackageEmbed:"Embedding files…", progressPackageVerify:"Running the post-build check…",
           errorTitle:"Could not process the input", htmlEncodingUnsupported:"Could not read the HTML encoding. Check its charset declaration or save the source as UTF-8.", packageVerificationFailed:"The generated HTML contains unresolved references and cannot be saved.", packageReferenceUnresolved:"A file reference could not be embedded in the HTML.", technicalDetail:"Technical details",
           sourceType:"Input", fileCount:"Files", htmlCount:"HTML", totalSize:"Total size", entryHtml:"Start HTML", filesTitle:"Loaded files", clear:"Switch to another file", createHtml:"Create one HTML file",
           reportFilename:"Check report filename (.txt)", saveReport:"Save check report", reportTitle:"Check report", reportPayloadOmitted:"Embedded payload omitted", reportNote:"Save the current result as text, even when packaging is blocked. Source file contents are not included.", reportSaved:"Check report download started", reportOpened:"The check report was opened in a new tab. Use the browser save command to save it.", reportUnsupported:"This browser cannot save the check report.", reportLimitation:"This is a static-analysis record, not a malware scanner or a guarantee of safety or runtime behavior. It includes displayed technical details such as filenames and reference targets; review it before sharing.", helpReport:"Edit the filename below the check result, then choose Save check report to save the current result as .txt, including blocked results. Source file contents are excluded, but filenames and reference targets are included; review them before sharing. Changing input or the start HTML invalidates the previous report. Static analysis does not guarantee safety.",
@@ -1895,9 +1888,8 @@ SOFTWARE.
           statusReviewTitle:"Review needed", statusReviewBody:"No definite conversion blocker was found, but there are items worth checking.",
           statusBlockedTitle:"Cannot be made into one file as-is", statusBlockedBody:"A structure v1 does not automatically convert, or a required missing file, was found.",
           issueBlock:"Blocking reasons", issueWarning:"Review items", refsChecked:"References checked", analysisOk:"Within the references reached by static analysis, no unresolved local file reference or unsupported structure was found.",
-          privacyTitle:"This app itself is fully local", privacyBody:"HTML, ZIP, images, JavaScript, and other inputs are not sent to an external server. Loaded HTML and JavaScript are not executed during analysis. Runtime behavior of generated HTML depends on the original HTML / JavaScript.",
           buildInfo:"About this app", appVersion:"Version", appLicense:"License", builtAt:"Built at", licenseTextTitle:"Full license text",
-          helpBasicsTitle:"Basics", helpStep1:"Add an HTML file, ZIP, or folder. You can also click the drop area to choose an HTML file or ZIP.", helpStep2:"The app follows references from the start HTML to CSS, classic JavaScript, images, fonts, and other files.", helpStep3:"When the result says the page can be combined, choose Create HTML and then Save HTML.",
+          helpBasicsTitle:"Basics", helpStep1:"Choose an HTML file, ZIP, or folder. On desktop, you can also drag and drop files.", helpStep2:"The app follows references from the start HTML to CSS, classic JavaScript, images, fonts, and other files.", helpStep3:"When the result says the page can be combined, choose Create HTML and then Save HTML.",
           helpSafetyTitle:"Safe analysis", helpEncoding:"The app reads the HTML charset declaration and exports UTF-8. Save pages without a charset declaration as UTF-8 before adding them.", helpLimitsTitle:"Large inputs", helpBrowserTitle:"Available in this browser", helpBrowserFolder:"Folder selection", helpBrowserZip:"Compressed ZIP extraction", helpBrowserSave:"Save HTML", browserAvailable:"Available", browserFallback:"Available with fallback", browserUnavailable:"Unavailable", helpLimit1:"Each file is limited to 50 MB.", helpLimit2:"Total input is limited to 100 MB and 2,000 files.", helpLimit3:"ZIP files are checked for file count, expanded size, and extreme compression ratios before extraction.", helpSafety1:"This app does not execute loaded HTML or JavaScript during analysis.", helpSafety2:"ZIP paths such as ../ or absolute paths that point outside the archive root are rejected.", helpSafety3:"This app is not a malware scanner and does not label an HTML file as safe.",
           helpPrivacyTitle:"Privacy", helpPrivacyBody:"This app itself is fully local and does not upload input files. Runtime behavior of generated HTML depends on the original HTML / JavaScript.",
           confirmTitle:"Confirm", replaceMessage:"Remove the currently loaded files from this app and replace them with the new input?", replace:"Replace", cancel:"Cancel", clearTitle:"Remove loaded files", clearMessage:"Remove the currently loaded files from this app. Your original files will not be deleted.", clearAction:"Remove",

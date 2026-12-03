@@ -59,6 +59,12 @@ async function main() {
             assert.equal(await page.locator('footer').isVisible(), width > 600, label);
             assert.equal(await page.locator('#footerVersion').textContent(), 'v' + await page.locator('#buildVersion').textContent(), label);
             assert.equal(await page.locator('footer a').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-offline-web-packager', label);
+            const dropzone = page.locator('#dropzone');
+            const pickerLabel = language === 'ja' ? 'HTML / ZIPを選択' : 'Choose HTML / ZIP';
+            const dropLabel = language === 'ja' ? 'ここにドラッグ＆ドロップ' : 'Drag & drop here';
+            assert.equal(await page.getByRole('button', { name: width <= 760 ? pickerLabel : dropLabel, exact: true }).count(), 1, label);
+            assert.equal(await dropzone.locator('[data-i18n="dropBody"]').isVisible(), width > 760, label);
+            assert.equal(await page.locator('.privacy-strip, [data-i18n="guideTitle2"]').count(), 0, label);
             await prepareApp(page, width, label);
 
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');

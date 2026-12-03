@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Simplify the page guidance and label the mobile file picker independently of the desktop drop area.
+
 - Remove the introductory heading and hide the local-processing badge at mobile workflow widths.
 
 - Preserve images referenced after quoted `>` characters, resolve HTML character references, and ignore markup in comments.
