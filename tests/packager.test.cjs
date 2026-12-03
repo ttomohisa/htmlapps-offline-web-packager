@@ -23,7 +23,54 @@ function fixtureRecords(name) {
   return records;
 }
 
+async function checkPackagingRegressions() {
+  const html = '<!doctype html><!-- <img src="missing.svg"> -->' +
+    '<script>const example = \'<img src=\"example.svg\">\';</script>' +
+    '<img alt="A > B and src=sample.svg" src="cat&amp;dog.svg">' +
+    '<link rel="stylesheet" href="data:text/css,p%7Bcolor:red%7D">' +
+    '<script src="data:text/javascript,document.body.dataset.test%3D1"></script>';
+  const records = [
+    { path: 'index.html', text: html },
+    { path: 'cat&dog.svg', bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') }
+  ];
+  const result = await Core.packageProject(records, 'index.html');
+  assert.equal(result.verification.status, 'verified');
+  assert.deepEqual(result.embeddedFiles, ['cat&dog.svg']);
+  assert.match(result.html, /alt="A > B and src=sample\.svg" src="data:image\/svg\+xml/);
+  assert.match(result.html, /<!-- <img src="missing\.svg"> -->/);
+  assert.match(result.html, /<img src="example\.svg">/);
+  assert.match(result.html, /href="data:text\/css,p%7Bcolor:red%7D"/);
+  assert.match(result.html, /src="data:text\/javascript,document\.body\.dataset\.test%3D1"/);
+
+  const cssEntries = [
+    { path: 'index.html', text: '<style>@import "base.css"; @import "nested.css";</style>' },
+    { path: 'base.css', text: 'p { color: black; }' },
+    { path: 'nested.css', text: '@import "theme.css" layer(theme) supports(display: grid) screen;' },
+    { path: 'theme.css', text: 'p { color: green; }' }
+  ];
+  const css = await Core.packageProject(cssEntries, 'index.html');
+  assert.equal(css.verification.status, 'verified');
+  assert.deepEqual(css.embeddedFiles, ['base.css', 'nested.css', 'theme.css']);
+  assert.equal((css.html.match(/@import url\("data:text\/css/g) || []).length, 2);
+  assert.match(decodeURIComponent(css.html), /layer\(theme\) supports\(display: grid\) screen/);
+
+  const japanese = Buffer.from('93fa967b8cea', 'hex'); // 日本語 in Shift_JIS
+  const legacy = Buffer.concat([
+    Buffer.from('<!doctype html><meta http-equiv="Content-Type" content="text/html; charset=Shift_JIS"><p>'),
+    japanese,
+    Buffer.from('</p>')
+  ]);
+  const converted = await Core.packageProject([{ path: 'index.html', file: new Blob([legacy]), size: legacy.length }], 'index.html');
+  assert.match(converted.html, /charset=utf-8/);
+  assert.match(converted.html, /日本語/);
+  await assert.rejects(
+    Core.packageProject([{ path: 'index.html', bytes: japanese }], 'index.html'),
+    { code: 'html-encoding-unsupported' }
+  );
+}
+
 async function main() {
+  await checkPackagingRegressions();
   const one = await Core.packageProject(fixtureRecords('01-basic-inline'), 'index.html');
   assert.equal(one.filename, 'index-offline.html');
   assert.match(one.html, /Fixture 01/);

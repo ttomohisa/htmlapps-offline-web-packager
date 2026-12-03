@@ -38,7 +38,7 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-offline-web-packager/)
 
 ### Use the standalone HTML
 
-1. Download [`dist/index.html`](https://github.com/ttomohisa/htmlapps-offline-web-packager/blob/main/dist/index.html).
+1. Save [`index.html` from GitHub Pages](https://ttomohisa.github.io/htmlapps-offline-web-packager/index.html) using your browser’s **Save link as** or **Save page as** command. Choose **HTML only** if your browser offers that option.
 2. Open it in a current browser.
 3. Add an HTML file, ZIP, or folder.
 4. Review the result, create the standalone HTML when available, then save it.
@@ -200,7 +200,7 @@ Offline Web Packager itself performs fully local processing:
 - The standalone app includes a Content Security Policy with `connect-src 'none'`.
 - File contents are kept in memory rather than persisted to `localStorage`.
 
-The GitHub Pages version requires the initial app HTML request. For use without a network connection, open the downloaded `dist/index.html` locally.
+The GitHub Pages version requires the initial app HTML request. For use without a network connection, open the downloaded `index.html` locally.
 
 **Generated HTML is different from the packager itself.** Runtime behavior of the generated file depends on the original HTML / JavaScript. Offline Web Packager is not a malware scanner and does not certify an input or generated page as safe.
 
@@ -216,6 +216,8 @@ The app is designed for current Chrome, Edge, Firefox, and Safari, with capabili
 See [docs/CROSS_BROWSER_LAB.md](docs/CROSS_BROWSER_LAB.md) for the reproducible desktop/mobile browser test matrix and manual `file://` checks.
 
 ## Limitations
+
+HTML is exported in UTF-8. For input, the app reads the HTML charset declaration or the byte-order mark. Save undeclared HTML as UTF-8 before adding it.
 
 - v1 packages supported static page resources; it is not a general JavaScript bundler or framework build system.
 - Runtime data loading with `fetch`, XMLHttpRequest, modules, Workers, WASM loaders, Service Workers, and similar patterns is reported rather than automatically rewritten.

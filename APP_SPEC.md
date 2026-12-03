@@ -77,6 +77,13 @@ Examples: missing required file, module script, runtime JSON fetch, Worker, or e
 
 ## 7. Implemented development scopes
 
+### Unreleased — Packaging correctness
+
+- Read quoted attributes and character references, and skip markup in HTML comments or raw text when inspecting and rewriting file references.
+- Preserve already embedded stylesheet and classic-script data URLs, and retain CSS import layers and supports conditions when embedding imported stylesheets.
+- Recognize a byte-order mark or an HTML charset declaration in the first 1024 bytes, refuse undecodable HTML, and declare or mark UTF-8 in the output.
+- Keep file chooser inputs out of the sequential keyboard focus order. Their visible buttons remain keyboard operable.
+
 ### Unreleased — Diagnostic report / source locations
 
 - Offer **Save check report** in Check for convertible, review, and blocked analysis results, independently of HTML creation.
