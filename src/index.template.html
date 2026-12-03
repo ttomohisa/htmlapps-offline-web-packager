@@ -66,10 +66,9 @@
     .header-icon-button:active { transform:none; opacity:.65; }
     .header-icon-button svg { width:20px; height:20px; }
     .main { width:min(1180px,100%); margin:0 auto; padding:22px clamp(14px,2.8vw,30px) 58px; }
-    .page-intro { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:0 2px 20px; }
-    .page-intro h1 { margin:0; font-size:clamp(25px,4vw,34px); line-height:1.25; letter-spacing:-.035em; }
-    .page-intro p { margin:7px 0 0; max-width:760px; color:var(--muted); font-size:14px; }
-    .local-badge { display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; margin-top:3px; padding:7px 0; border:0; border-radius:0; color:var(--accent); background:transparent; font-size:12px; font-weight:500; white-space:nowrap; }
+    .page-intro { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 2px 16px; }
+    .page-intro p { margin:0; max-width:760px; color:var(--muted); font-size:14px; }
+    .local-badge { display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; color:var(--accent); font-size:12px; font-weight:500; white-space:nowrap; }
     .local-badge svg { width:15px; height:15px; }
 
     .workflow { margin:0 0 18px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow-sm); overflow:hidden; }
@@ -84,7 +83,7 @@
     .workflow-step[data-state="done"] .workflow-number { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
     .panel { margin:0 0 18px; border:1px solid color-mix(in srgb,var(--line) 84%,transparent); border-radius:18px; background:var(--surface); box-shadow:var(--shadow-sm); overflow:hidden; }
     .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:20px 20px 4px; }
-    .panel-head h2 { margin:0; font-size:19px; letter-spacing:-.02em; }
+    .panel-head h1 { margin:0; font-size:19px; letter-spacing:-.02em; }
     .panel-head p { margin:5px 0 0; color:var(--muted); font-size:13px; }
     .input-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:16px 20px; }
     .input-button { min-height:98px; display:flex; align-items:center; gap:13px; width:100%; padding:15px; border:1px solid color-mix(in srgb,var(--line) 88%,transparent); border-radius:15px; background:var(--surface); box-shadow:0 1px 0 rgba(255,255,255,.9) inset; text-align:left; cursor:pointer; transition:border-color .15s ease,background .15s ease,transform .15s ease,box-shadow .15s ease; }
@@ -260,8 +259,7 @@
     .mobile-action-bar { display:none; }
     @media (max-width:760px) {
       .main { padding-top:18px; padding-bottom:42px; }
-      .page-intro { display:block; }
-      .local-badge { margin-top:12px; }
+      .local-badge { display:none; }
       .input-grid { grid-template-columns:1fr; }
       .input-button { min-height:72px; }
       .quick-guide { grid-template-columns:1fr; }
@@ -338,16 +336,13 @@
   </header>
 
   <main class="main">
-    <section class="page-intro" aria-labelledby="heroTitle">
-      <div>
-        <h1 id="heroTitle" data-i18n="introTitle">Webページを1つのHTMLにまとめる</h1>
-        <p data-i18n="lead">HTML、ZIP、フォルダを端末内で読み込み、構成を確認して、対応範囲なら1つのHTMLを作成します。</p>
-      </div>
+    <div class="page-intro">
+      <p data-i18n="lead">HTML、ZIP、フォルダを端末内で読み込み、構成を確認して、対応範囲なら1つのHTMLを作成します。</p>
       <div class="local-badge">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg>
         <span data-i18n="localBadge">完全ローカル処理</span>
       </div>
-    </section>
+    </div>
 
     <nav class="workflow" id="workflow" data-i18n-aria-label="workflowLabel" aria-label="作業の流れ">
       <ol class="workflow-list">
@@ -360,7 +355,7 @@
 
     <section class="panel" id="inputPanel" aria-labelledby="inputTitle">
       <div class="panel-head">
-        <div><h2 id="inputTitle" data-i18n="inputTitle">ページ一式を追加</h2><p data-i18n="inputBody">手元のHTML、ZIP、またはWebページのフォルダを選んでください。</p></div>
+        <div><h1 id="inputTitle" data-i18n="inputTitle">ページ一式を追加</h1><p data-i18n="inputBody">手元のHTML、ZIP、またはWebページのフォルダを選んでください。</p></div>
       </div>
       <div class="input-grid">
         <button class="input-button" id="chooseHtmlButton" data-kind="html" type="button">
@@ -537,7 +532,7 @@ __APP_CORE_JS__
       const translations = {
         ja: {
           brandMeta:"Webページを1つのHTMLへ", languageSwitch:"英語に切り替え", workflowLabel:"作業の流れ", stepAdd:"ファイルを追加", stepCheck:"確認", stepCreate:"HTMLを作成", stepSave:"保存", mobileActionLabel:"次の操作", helpTitle:"使い方と注意事項", close:"閉じる",
-          introTitle:"Webページを1つのHTMLにまとめる", lead:"HTML、ZIP、フォルダを端末内で読み込み、構成を確認して、対応範囲なら1つのHTMLを作成します。", localBadge:"完全ローカル処理",
+          pageTitle:"Webページを1つのHTMLにまとめる", lead:"HTML、ZIP、フォルダを端末内で読み込み、構成を確認して、対応範囲なら1つのHTMLを作成します。", localBadge:"完全ローカル処理",
           inputTitle:"ページ一式を追加", inputBody:"手元のHTML、ZIP、またはWebページのフォルダを選んでください。", htmlButton:"HTMLファイル", htmlNote:"1つのHTMLを確認", zipButton:"ZIP", zipNote:"フォルダ構成を保って展開", folderButton:"フォルダ", folderNote:"Webページ一式をまとめて読み込み", guideTitle1:"まず何を選べばよい？", guideBody1:"ページ1枚だけならHTML、関連ファイルもあるならZIPかフォルダがおすすめです。", guideTitle2:"変換できないときは？", guideBody2:"理由を一覧で表示します。成功扱いにせず、何を直せばよいか分かる形にします。", guideTitle3:"作成後の扱いは？", guideBody3:"生成したHTMLはそのまま保存できます。元の入力はサーバーへ送信しません。",
           dropAria:"HTMLまたはZIPを選択、またはHTML・ZIP・フォルダをドラッグ＆ドロップ", dropTitle:"ここにドラッグ＆ドロップ", dropBody:"クリックしてHTML / ZIPを選択することもできます", reading:"読み込んでいます…", analyzing:"構成を確認しています…", packaging:"HTMLを作成して確認しています…", cancelOperation:"キャンセル", cancelling:"キャンセルしています…", cancelled:"処理をキャンセルしました", progressZipIndex:"ZIPの内容を確認しています…", progressZipExtract:"ZIPを展開しています…", progressInputIndex:"ファイルを確認しています…", progressAnalyzeIndex:"ファイル一覧を確認しています…", progressAnalyzeScan:"参照関係を確認しています…", progressPackagePrepare:"HTMLを準備しています…", progressPackageEmbed:"ファイルを取り込んでいます…", progressPackageVerify:"作成後の確認をしています…",
           errorTitle:"読み込めませんでした", htmlEncodingUnsupported:"HTMLの文字コードを読み取れません。文字コードの指定を確認するか、UTF-8で保存し直してください。", packageVerificationFailed:"作成したHTMLに未解決の参照が見つかったため、保存できません。", packageReferenceUnresolved:"単一HTMLに取り込めないファイル参照があります。", technicalDetail:"技術的な詳細",
@@ -560,7 +555,7 @@ __APP_CORE_JS__
         },
         en: {
           brandMeta:"Web pages into one HTML", languageSwitch:"Switch to Japanese", workflowLabel:"Workflow", stepAdd:"Add files", stepCheck:"Check", stepCreate:"Create HTML", stepSave:"Save", mobileActionLabel:"Next action", helpTitle:"How to use & notes", close:"Close",
-          introTitle:"Combine a web page into one HTML file", lead:"Load an HTML file, ZIP, or folder locally, check its structure, and create one HTML file when the page is supported.", localBadge:"Fully local processing",
+          pageTitle:"Combine a web page into one HTML file", lead:"Load an HTML file, ZIP, or folder locally, check its structure, and create one HTML file when the page is supported.", localBadge:"Fully local processing",
           inputTitle:"Add the page files", inputBody:"Choose an HTML file, ZIP, or folder containing the web page.", htmlButton:"HTML file", htmlNote:"Check a single HTML file", zipButton:"ZIP", zipNote:"Expand while keeping paths", folderButton:"Folder", folderNote:"Load the complete page folder", guideTitle1:"Which input should I choose?", guideBody1:"Use HTML for a single page. If there are related files, ZIP or folder input is usually the best choice.", guideTitle2:"What if it cannot be packaged?", guideBody2:"The app lists the reasons instead of treating a broken result as success, so you can see what needs attention.", guideTitle3:"What happens after creation?", guideBody3:"You can save the generated HTML as-is. Your original input is not uploaded to a server.",
           dropAria:"Choose HTML or ZIP, or drag and drop HTML, ZIP, or a folder", dropTitle:"Drag & drop here", dropBody:"Click to choose HTML / ZIP, or drop a folder", reading:"Reading files…", analyzing:"Checking the page structure…", packaging:"Creating and verifying HTML…", cancelOperation:"Cancel", cancelling:"Cancelling…", cancelled:"Processing cancelled", progressZipIndex:"Checking ZIP contents…", progressZipExtract:"Extracting ZIP…", progressInputIndex:"Checking files…", progressAnalyzeIndex:"Checking file list…", progressAnalyzeScan:"Checking references…", progressPackagePrepare:"Preparing HTML…", progressPackageEmbed:"Embedding files…", progressPackageVerify:"Running the post-build check…",
           errorTitle:"Could not process the input", htmlEncodingUnsupported:"Could not read the HTML encoding. Check its charset declaration or save the source as UTF-8.", packageVerificationFailed:"The generated HTML contains unresolved references and cannot be saved.", packageReferenceUnresolved:"A file reference could not be embedded in the HTML.", technicalDetail:"Technical details",
@@ -989,7 +984,7 @@ __APP_CORE_JS__
       function render() {
         $('#brandName').textContent=state.language==='ja' ? APP_CONFIG.nameJa : APP_CONFIG.name;
         document.documentElement.lang=state.language;
-        document.title=state.language==='ja' ? `${APP_CONFIG.nameJa} | ${t('introTitle')}` : `${APP_CONFIG.name} | ${t('introTitle')}`;
+        document.title=state.language==='ja' ? `${APP_CONFIG.nameJa} | ${t('pageTitle')}` : `${APP_CONFIG.name} | ${t('pageTitle')}`;
         document.querySelectorAll('[data-i18n]').forEach(el=>{ const key=el.dataset.i18n; if (translations[state.language][key] != null) el.textContent=t(key); });
         document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title=t(el.dataset.i18nTitle));
         document.querySelectorAll('[data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel)));
