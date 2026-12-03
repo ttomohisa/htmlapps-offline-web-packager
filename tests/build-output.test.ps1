@@ -4,7 +4,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ("packager-build-output-" + [Guid]::NewGuid().ToString("N"))
 try {
   New-Item -ItemType Directory -Force -Path $fixture | Out-Null
-  foreach ($name in @("build-standalone.ps1", "app.config.json", "dependencies.json", "dependencies.lock.json", "src", "assets", "scripts")) {
+  foreach ($name in @("build-standalone.ps1", "app.config.json", "dependencies.json", "dependencies.lock.json", "LICENSE", "src", "assets", "scripts")) {
     Copy-Item -LiteralPath (Join-Path $Root $name) -Destination $fixture -Recurse
   }
   $builder = Join-Path $fixture "build-standalone.ps1"
@@ -27,6 +27,8 @@ try {
   & $builder
   $readable = [System.IO.File]::ReadAllText((Join-Path $fixture "dist/index.html"))
   if ([System.IO.File]::ReadAllText($publicHtml) -cne $readable) { throw "Default release build did not synchronize public root HTML." }
+  $licenseText = [System.IO.File]::ReadAllText((Join-Path $fixture "LICENSE"))
+  if (-not $readable.Contains([System.Net.WebUtility]::HtmlEncode($licenseText))) { throw "Standalone HTML does not include the canonical license." }
   Write-Host "[OK] Public root synchronization and three variant-build guards passed."
 } finally {
   Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue

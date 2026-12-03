@@ -9,7 +9,7 @@
 - **Privacy model:** The app itself performs fully local processing. Input files are not uploaded. The runtime behavior of generated HTML remains dependent on the original HTML / JavaScript.
 - **Release status:** v1.0.4 maintenance release
 
-- **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips, and `vX.Y.Z` matching `app.config.json`. Preserve `完全ローカル処理` / `Fully local processing`.
+- **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips. Preserve `完全ローカル処理` / `Fully local processing`.
 
 ## 2. Product principles
 
@@ -279,8 +279,8 @@ without reading documentation. Unsupported pages must explain why rather than ge
 - Retain the existing decorative shield beside the local-processing label. Input parsing, packaging, verification, limits, dependencies, and CSP are unchanged.
 - `tests/dialog-layout.test.cjs` covers source layout contracts and existing JA/EN confirmation/Help actions. It runs from the canonical repository check; actual viewport, wheel, touch, and focus behavior still require browser verification.
 
-## Shared mobile footer and Help metadata
+## Footer and app information
 
-- Hide only the informational page footer at the existing 760px mobile-workflow breakpoint; preserve functional actions and navigation.
-- Keep the entire existing build-information block, IDs, population and privacy text intact as the final Help scroll-body item, available on desktop and mobile.
+- Show the version, MIT license label, and repository link in the footer above 600px. Keep the workflow action bar available at its existing breakpoint.
+- Show version, license, UTC build time, and the full bundled MIT license in the final Help disclosure on desktop and mobile.
 - Preserve the existing Help Close/Escape behavior; this change does not add backdrop-click dismissal.

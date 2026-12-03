@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const buildSelector = "#helpDialog details.build-info";
-const disclosureSelector = "#helpDialog details.build-info";
+const buildSelector = "#helpDialog details.build-details";
+const canonicalLicense = fs.readFileSync(path.join(__dirname, "..", "LICENSE"), "utf8").replace(/\r\n/g, "\n").trim();
 
 
 async function prepareApp(page,width,label){
@@ -28,7 +28,7 @@ async function main() {
   try {
     for (const file of ['dist/index.html', 'dist/index.self-extract.html', 'offline-web-packager.html']) {
       for (const language of ['ja', 'en']) {
-        for (const [width, height] of [[1360, 900], [761, 568], [760, 568], [360, 640], [320, 568], [393, 252]]) {
+        for (const [width, height] of [[1360, 900], [761, 568], [760, 568], [601, 568], [600, 568], [360, 640], [320, 568], [393, 252]]) {
           const context = await browser.newContext({ viewport: { width, height }, locale: language, reducedMotion: 'reduce' });
           const page = await context.newPage();
           const errors = [], requests = [];
@@ -52,7 +52,10 @@ async function main() {
                 && [...range.getClientRects()].every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1);
             }), label + ': badge text fits');
             assert.equal(await page.locator('main #buildVersion').count(), 0, label);
-            assert.equal(await page.locator('footer').isVisible(), width > 760, label);
+            assert.doesNotMatch(await page.locator('header').innerText(), /\bv\d+\.\d+\.\d+\b/, label);
+            assert.equal(await page.locator('footer').isVisible(), width > 600, label);
+            assert.equal(await page.locator('#footerVersion').textContent(), 'v' + await page.locator('#buildVersion').textContent(), label);
+            assert.equal(await page.locator('footer a').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-offline-web-packager', label);
             await prepareApp(page, width, label);
 
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
@@ -64,16 +67,35 @@ async function main() {
             assert.equal(await page.locator(buildSelector).isVisible(), true, label);
             for (const id of ["buildVersion", "builtAt"]) assert.equal(await page.locator('#' + id).count(), 1, label);
 
-            if (await page.locator(disclosureSelector).getAttribute('open') === null) {
-              const summary = page.locator(disclosureSelector).locator('summary');
-              await summary.focus();
-              await page.keyboard.press('Enter');
-              assert.equal(await page.locator(disclosureSelector).getAttribute('open'), '', label);
-              assert.notEqual(await page.locator('#buildVersion').innerText(), '—', label);
-              assert.ok(!['','—','-'].includes((await page.locator('#builtAt').innerText()).trim()),label+': populated metadata');
-            }
+            const build = page.locator(buildSelector);
+            const summary = build.locator(':scope > summary');
+            assert.equal(await summary.innerText(), language === 'ja' ? 'アプリ情報' : 'About this app', label);
+            assert.equal(await build.getAttribute('open'), null, label);
+            await summary.focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await build.getAttribute('open'), '', label);
+            assert.match(await page.locator('#buildVersion').innerText(), /^\d+\.\d+\.\d+$/, label);
+            assert.match(await page.locator('#builtAt').innerText(), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/, label);
+
+            const license = build.locator('.license-details');
+            const finalItem = license.locator('summary');
+            assert.equal(await finalItem.innerText(), language === 'ja' ? 'ライセンス全文' : 'Full license text', label);
+            await finalItem.focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await license.getAttribute('open'), '', label);
+            assert.equal((await page.locator('#appLicenseText').textContent()).trim(), canonicalLicense, label);
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-            const finalItem = page.locator("#helpDialog [data-i18n=\"runtimeNetworkValue\"]");
+            assert.ok(await page.locator('#appLicenseText').evaluate(el => {
+              const body = el.closest('.dialog-body').getBoundingClientRect();
+              const range = document.createRange();
+              range.setStart(el.firstChild, el.textContent.trimEnd().length - 1);
+              range.setEnd(el.firstChild, el.textContent.trimEnd().length);
+              const last = range.getBoundingClientRect();
+              return last.top >= body.top - 1 && last.bottom <= body.bottom + 1;
+            }), label + ': end of license text reachable');
+            await finalItem.focus();
+            await page.keyboard.press('Enter');
+            await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             console.log('GEOMETRY ' + label + ' ' + JSON.stringify({ finalBox, bodyBox, viewportHeight: height }));
             assert.ok(finalBox && bodyBox && finalBox.y >= 0 && finalBox.y + finalBox.height <= height && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');

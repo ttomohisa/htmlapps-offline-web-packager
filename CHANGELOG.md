@@ -7,7 +7,7 @@
 - Read declared HTML character encodings such as Shift_JIS and export UTF-8 without garbling the text.
 - Keep hidden file inputs out of the tab order, respect reduced-motion settings when scrolling to results, repair the standalone download links, and check the current favicon in CI.
 
-- Hide only the informational mobile footer and move the existing build-information block intact to the end of Help.
+- Move version information to the About this app disclosure and desktop footer. Include the build time, full MIT license, and a footer link to GitHub.
 
 - Clarify Japanese and English help by removing internal layout, implementation, and audit commentary while preserving usage guidance and cautions.
 

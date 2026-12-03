@@ -18,10 +18,12 @@ test('header honors saved language and tolerates unavailable storage', () => {
   assertHeader(load({ language: 'en', savedLanguage: 'ja' }), 'ja');
   assertHeader(load({ language: 'ja', storageThrows: true }), 'ja');
 });
-test('static and runtime version badges follow canonical config', () => {
+test('the app information and footer use the config version and the header omits it', () => {
   const app = load(); assert.match(app.config.version, /^\d+\.\d+\.\d+$/);
-  assert.equal(app.node('#versionBadge').textContent, `v${app.config.version}`);
-  assert.ok(app.source.includes(`id="versionBadge">v${app.config.version}</span>`));
+  const header = app.source.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /versionBadge|version-badge|\bv\d+\.\d+\.\d+\b/);
+  assert.equal(app.node('#buildVersion').textContent, app.config.version);
+  assert.equal(app.node('#footerVersion').textContent, `v${app.config.version}`);
 });
 test('language switches preserve loaded files, analysis and edited report filename', async () => {
   const app = load(); await app.commitEntries([{ path:'index.html', text:'<h1>Local fixture</h1>' }], 'html');
