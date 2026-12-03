@@ -1801,7 +1801,7 @@
     (() => {
       'use strict';
       const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Offline Web Packager","nameJa":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4","description":"Analyze local HTML, ZIP, or web-page folders entirely in the browser and package supported static pages into one HTML file without uploading input data.","descriptionJa":"手元のHTML、ZIP、Webページ一式をブラウザ内だけで解析し、対応範囲の静的ページを1つのHTMLにまとめます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-offline-web-packager"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":2,"selfExtractWarningMb":1}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T09:09:01.2446459Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4"},"dependencies":[]};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T09:12:15.9582532Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4"},"dependencies":[]};
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const Core = window.OfflineWebPackagerCore;
       if (!Core) throw new Error('OfflineWebPackagerCore was not initialized.');
@@ -2067,7 +2067,7 @@
         if (key) return t(key);
         return error instanceof Core.PackagerInputError ? error.message : t('unknownError');
       }
-      function showError(error) { const message=friendlyErrorMessage(error); $('#errorMessage').textContent=message; const detail=[error?.code,error?.detail,error?.message && error?.message !== message ? error.message : ''].filter(Boolean).join('\n'); $('#errorDetail').hidden=!detail; $('#errorCode').textContent=detail; errorPanel.dataset.visible='true'; errorPanel.scrollIntoView({behavior:'smooth',block:'nearest'}); requestAnimationFrame(()=>errorPanel.focus({preventScroll:true})); announce(message); }
+      function showError(error) { const message=friendlyErrorMessage(error); $('#errorMessage').textContent=message; const detail=[error?.code,error?.detail,error?.message && error?.message !== message ? error.message : ''].filter(Boolean).join('\n'); $('#errorDetail').hidden=!detail; $('#errorCode').textContent=detail; errorPanel.dataset.visible='true'; errorPanel.scrollIntoView({block:'nearest'}); requestAnimationFrame(()=>errorPanel.focus({preventScroll:true})); announce(message); }
       function handleOperationError(error) { if (error?.code==='operation-cancelled') { clearError(); AppToast.show(t('cancelled')); announce(t('cancelled')); return true; } showError(error); return false; }
 
       function sourceLabel() { return t(state.sourceKind === 'html' ? 'sourceHtml' : state.sourceKind === 'zip' ? 'sourceZip' : state.sourceKind === 'folder' ? 'sourceFolder' : 'sourceDrop'); }
@@ -2364,7 +2364,7 @@
           if ((index+1)%50===0) await Promise.resolve();
         }
         if (!next.size) throw new Core.PackagerInputError('no-files',t('noFiles'));
-        state.files=next; state.sourceKind=sourceKind; state.sourceName=sourceName; state.entryHtml=Core.detectStartHtml(next.htmlPaths()).selected; state.analysis=null; state.output=null; state.savedOnce=false; resetReport(); clearError(); render(); resultPanel.scrollIntoView({behavior:'smooth',block:'start'});
+        state.files=next; state.sourceKind=sourceKind; state.sourceName=sourceName; state.entryHtml=Core.detectStartHtml(next.htmlPaths()).selected; state.analysis=null; state.output=null; state.savedOnce=false; resetReport(); clearError(); render(); resultPanel.scrollIntoView({block:'start'});
         await runAnalysis({focusResult:true,controller:activeController,manageBusy:false});
       }
 
@@ -2522,7 +2522,7 @@
           state.output=await Core.packageProject(state.files.values(),state.entryHtml,{analysis:state.analysis,signal:controller.signal,onProgress:updateProgress});
           state.savedOnce=false;
           render();
-          outputPanel.scrollIntoView({behavior:'smooth',block:'nearest'});
+          outputPanel.scrollIntoView({block:'nearest'});
           requestAnimationFrame(()=>$('#outputTitle').focus({preventScroll:true}));
           announce(t('outputTitle'));
         } catch (error) { handleOperationError(error); }
@@ -2576,7 +2576,7 @@
       ['dragenter','dragover'].forEach(name=>dropzone.addEventListener(name,event=>{ event.preventDefault(); if (!state.busy) dropzone.dataset.active='true'; }));
       ['dragleave','drop'].forEach(name=>dropzone.addEventListener(name,event=>{ if (name==='dragleave' && event.relatedTarget && dropzone.contains(event.relatedTarget)) return; dropzone.dataset.active='false'; }));
       dropzone.addEventListener('drop',handleDrop);
-      $('#mobilePrimaryAction').addEventListener('click',()=>{ const action=$('#mobilePrimaryAction').dataset.action; if (action==='create') createHtmlButton.click(); else if (action==='save') $('#saveHtmlButton').click(); else if (action==='result') { resultPanel.scrollIntoView({behavior:'smooth',block:'start'}); requestAnimationFrame(()=>$('#resultTitle').focus({preventScroll:true})); } });
+      $('#mobilePrimaryAction').addEventListener('click',()=>{ const action=$('#mobilePrimaryAction').dataset.action; if (action==='create') createHtmlButton.click(); else if (action==='save') $('#saveHtmlButton').click(); else if (action==='result') { resultPanel.scrollIntoView({block:'start'}); requestAnimationFrame(()=>$('#resultTitle').focus({preventScroll:true})); } });
       $('#languageButton').addEventListener('click',()=>{ state.language=state.language==='ja'?'en':'ja'; applyLanguage(); });
       const helpDialog=$('#helpDialog'); let helpRestoreFocus=null; function closeHelp(){ helpDialog.close(); if (helpRestoreFocus instanceof HTMLElement && helpRestoreFocus.isConnected) helpRestoreFocus.focus({preventScroll:true}); helpRestoreFocus=null; } $('#helpButton').addEventListener('click',()=>{ helpRestoreFocus=document.activeElement; helpDialog.showModal(); requestAnimationFrame(()=>$('#closeHelpButton').focus({preventScroll:true})); }); $('#closeHelpButton').addEventListener('click',closeHelp); helpDialog.addEventListener('cancel',event=>{ event.preventDefault(); closeHelp(); });
 
