@@ -118,3 +118,29 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  release:
+    name: Publish tagged GitHub Release
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the built commit
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download verified standalone HTML
+        uses: actions/download-artifact@v8
+        with:
+          name: standalone-html-${{ github.sha }}
+          path: release-assets
+
+      - name: Publish the configured version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/publish-release.sh

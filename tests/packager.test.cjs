@@ -42,6 +42,11 @@ async function checkPackagingRegressions() {
   assert.match(result.html, /href="data:text\/css,p%7Bcolor:red%7D"/);
   assert.match(result.html, /src="data:text\/javascript,document\.body\.dataset\.test%3D1"/);
 
+  const embeddedScript = '<script src="data:text/javascript,' + encodeURIComponent("fetch('./settings.json')") + '"></script>';
+  const embeddedScriptAnalysis = await Core.analyzeProject([{ path: 'index.html', text: embeddedScript }], 'index.html');
+  assert.equal(embeddedScriptAnalysis.status, 'blocked');
+  assert.ok(embeddedScriptAnalysis.findings.some(finding => finding.code === 'runtime-fetch'));
+
   const cssEntries = [
     { path: 'index.html', text: '<style>@import "base.css"; @import "nested.css";</style>' },
     { path: 'base.css', text: 'p { color: black; }' },

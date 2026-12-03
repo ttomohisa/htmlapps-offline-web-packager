@@ -765,7 +765,12 @@
           const moduleScript = (attrs.type || '').trim().toLowerCase() === 'module';
           if (moduleScript) addFinding('block', 'es-module', { path, target: attrs.src || '', line: line() });
           if (attrs.src) {
-            handleReference(path, attrs.src, moduleScript ? 'module-script' : 'script', baseHref, { scan: 'javascript' });
+            if (/^data:/i.test(attrs.src.trim())) {
+              const script = decodeTextDataUri(attrs.src.trim());
+              if (script !== null) scanJavaScript(script, path, line());
+            } else {
+              handleReference(path, attrs.src, moduleScript ? 'module-script' : 'script', baseHref, { scan: 'javascript' });
+            }
           } else if (body) {
             scanJavaScript(body, path, lineNumberFor(text, bodyStart));
           }

@@ -1297,7 +1297,12 @@ SOFTWARE.
           const moduleScript = (attrs.type || '').trim().toLowerCase() === 'module';
           if (moduleScript) addFinding('block', 'es-module', { path, target: attrs.src || '', line: line() });
           if (attrs.src) {
-            handleReference(path, attrs.src, moduleScript ? 'module-script' : 'script', baseHref, { scan: 'javascript' });
+            if (/^data:/i.test(attrs.src.trim())) {
+              const script = decodeTextDataUri(attrs.src.trim());
+              if (script !== null) scanJavaScript(script, path, line());
+            } else {
+              handleReference(path, attrs.src, moduleScript ? 'module-script' : 'script', baseHref, { scan: 'javascript' });
+            }
           } else if (body) {
             scanJavaScript(body, path, lineNumberFor(text, bodyStart));
           }
@@ -1842,8 +1847,8 @@ SOFTWARE.
   <script>
     (() => {
       'use strict';
-      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Offline Web Packager","nameJa":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4","description":"Analyze local HTML, ZIP, or web-page folders entirely in the browser and package supported static pages into one HTML file without uploading input data.","descriptionJa":"手元のHTML、ZIP、Webページ一式をブラウザ内だけで解析し、対応範囲の静的ページを1つのHTMLにまとめます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-offline-web-packager"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":2,"selfExtractWarningMb":1}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T09:48:59.1258150Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.4"},"dependencies":[]};
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Offline Web Packager","nameJa":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.5","description":"Analyze local HTML, ZIP, or web-page folders entirely in the browser and package supported static pages into one HTML file without uploading input data.","descriptionJa":"手元のHTML、ZIP、Webページ一式をブラウザ内だけで解析し、対応範囲の静的ページを1つのHTMLにまとめます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-offline-web-packager"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":2,"selfExtractWarningMb":1}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T10:11:30.4637534Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.5"},"dependencies":[]};
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const Core = window.OfflineWebPackagerCore;
       if (!Core) throw new Error('OfflineWebPackagerCore was not initialized.');

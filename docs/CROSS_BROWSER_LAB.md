@@ -15,7 +15,7 @@ Run the same checks on current stable versions of:
 | Android | Chrome | ☐ | ☐ | ☐ | ☐ | ☐ |
 | iOS / iPadOS | Safari | ☐ | ☐ | ☐ | ☐ | ☐ |
 
-Record the browser version, OS version, device, test date, and any deviation next to the checked result before v0.9.0 is released.
+Record the browser version, OS version, device, test date, and any deviation next to the checked result before evaluating a release.
 
 ## 1. Browser smoke lab
 
@@ -37,7 +37,7 @@ Open `dist/index.html` directly.
 
 1. Switch Japanese ↔ English.
 2. Open and close Help with keyboard only.
-3. Load `tests/fixture-zips/01-inline-only.zip`.
+3. Load `tests/fixture-zips/01-basic-inline.zip`.
 4. Confirm **Can be combined into one HTML file**.
 5. Create HTML.
 6. Confirm post-build verification succeeds.
@@ -48,7 +48,7 @@ No page asset or runtime dependency should require HTTP(S).
 
 ## 3. Folder input
 
-Use `tests/fixtures/03-path-css` with the Folder button.
+Use `tests/fixtures/03-paths-and-css` with the Folder button.
 
 Expected:
 

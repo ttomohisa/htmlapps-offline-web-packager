@@ -44,7 +44,7 @@ GitHub Pagesから読み込むのは最初のアプリHTMLだけです。追加�
 3. HTML、ZIP、またはフォルダを追加します。
 4. 判定結果を確認し、対応可能なら単一HTMLを作成して保存します。
 
-一度HTMLをダウンロードすれば、アプリ本体の利用にサーバーは必要ありません。
+一度HTMLをダウンロードすれば、アプリ本体の利用にサーバーは必要ありません。通常版と自己展開版の各バージョンは [GitHub Releases](https://github.com/ttomohisa/htmlapps-offline-web-packager/releases) からも取得できます。
 
 ### ローカルでビルドする
 
@@ -134,7 +134,7 @@ ZIPのSTORE / DEFLATEはブラウザ標準APIで処理し、実行時に第三�
 3. `main` へpushするか、ActionsタブからPages workflowを手動実行します。
 4. 成功すると `https://ttomohisa.github.io/htmlapps-offline-web-packager/` で利用できます。
 
-デプロイ前にstandalone生成、外部通信ポリシー、必要ファイル、バージョン情報、回帰テストを確認します。
+デプロイ前に単一HTMLの生成、外部通信ポリシー、必要ファイル、バージョン情報、回帰テストを確認します。`app.config.json` の新しいバージョンが `main` に入ると、ビルド成功後に `vX.Y.Z` タグとGitHub Releaseが作成され、通常版と自己展開版が添付されます。リリースノートは `CHANGELOG.md` の同じバージョンの項目です。
 
 ## 開発・ビルド構成
 

@@ -43,7 +43,7 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-offline-web-packager/)
 3. Add an HTML file, ZIP, or folder.
 4. Review the result, create the standalone HTML when available, then save it.
 
-The app itself does not require a server after the HTML has been downloaded.
+The app itself does not require a server after the HTML has been downloaded. Versioned readable and self-extracting HTML files are also available under [GitHub Releases](https://github.com/ttomohisa/htmlapps-offline-web-packager/releases).
 
 ### Build it locally
 
@@ -135,7 +135,7 @@ The repository includes a workflow that builds the standalone HTML and publishes
 3. Push to `main`, or run the Pages workflow manually from the Actions tab.
 4. After a successful deployment, the app is available at `https://ttomohisa.github.io/htmlapps-offline-web-packager/`.
 
-The build verifies the standalone artifact, runtime network policy, required files, version information, and regression tests before deployment.
+The build verifies the standalone artifact, runtime network policy, required files, version information, and regression tests before deployment. When a new version in `app.config.json` reaches `main`, the successful build also publishes a `vX.Y.Z` tag and GitHub Release with both HTML variants. Release notes come from the matching version section in `CHANGELOG.md`.
 
 ## Development and build layout
 

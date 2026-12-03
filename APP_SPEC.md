@@ -7,7 +7,7 @@
 - **Purpose:** Inspect a local HTML file, ZIP, or web-page folder entirely in the browser, decide whether it can be packaged into one HTML file, explain blocking issues without pretending conversion succeeded, and package supported static pages.
 - **Repository:** `ttomohisa/htmlapps-offline-web-packager`
 - **Privacy model:** The app itself performs fully local processing. Input files are not uploaded. The runtime behavior of generated HTML remains dependent on the original HTML / JavaScript.
-- **Release status:** v1.0.4 maintenance release
+- **Release status:** v1.0.5 maintenance release
 
 - **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips. Show the `完全ローカル処理` / `Fully local processing` badge above the workflow at viewport widths over 760px.
 
@@ -77,14 +77,14 @@ Examples: missing required file, module script, runtime JSON fetch, Worker, or e
 
 ## 7. Implemented development scopes
 
-### Unreleased — Packaging correctness
+### v1.0.5 — Packaging correctness
 
 - Read quoted attributes and character references, and skip markup in HTML comments or raw text when inspecting and rewriting file references.
 - Preserve already embedded stylesheet and classic-script data URLs, and retain CSS import layers and supports conditions when embedding imported stylesheets.
 - Recognize a byte-order mark or an HTML charset declaration in the first 1024 bytes, refuse undecodable HTML, and declare or mark UTF-8 in the output.
 - Keep file chooser inputs out of the sequential keyboard focus order. Their visible buttons remain keyboard operable.
 
-### Unreleased — Diagnostic report / source locations
+### v1.0.5 — Diagnostic report / source locations
 
 - Offer **Save check report** in Check for convertible, review, and blocked analysis results, independently of HTML creation.
 - Export a local UTF-8 `text/plain` `.txt` file containing the current language's status/explanation, selected entry, block/warning/reference counts, and every displayed finding with its human explanation and existing technical details. Source HTML/JavaScript bodies and binary contents are not included; inline `data:`, `javascript:`, and `vbscript:` payloads in technical target/detail fields are redacted. Filenames and reference targets are included, so users should review the report before sharing.
