@@ -3,13 +3,13 @@
 ## 1. Product identity
 
 - **Name:** Offline Web Packager
-- **Primary heading (Japanese):** Webページを1つのHTMLにまとめる
+- **Primary heading (Japanese):** ページ一式を追加
 - **Purpose:** Inspect a local HTML file, ZIP, or web-page folder entirely in the browser, decide whether it can be packaged into one HTML file, explain blocking issues without pretending conversion succeeded, and package supported static pages.
 - **Repository:** `ttomohisa/htmlapps-offline-web-packager`
 - **Privacy model:** The app itself performs fully local processing. Input files are not uploaded. The runtime behavior of generated HTML remains dependent on the original HTML / JavaScript.
-- **Release status:** v1.0.4 maintenance release
+- **Release status:** v1.0.5 maintenance release
 
-- **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips, and `vX.Y.Z` matching `app.config.json`. Preserve `完全ローカル処理` / `Fully local processing`.
+- **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips. Show the `完全ローカル処理` / `Fully local processing` badge above the workflow at viewport widths over 760px.
 
 ## 2. Product principles
 
@@ -77,7 +77,14 @@ Examples: missing required file, module script, runtime JSON fetch, Worker, or e
 
 ## 7. Implemented development scopes
 
-### Unreleased — Diagnostic report / source locations
+### v1.0.5 — Packaging correctness
+
+- Read quoted attributes and character references, and skip markup in HTML comments or raw text when inspecting and rewriting file references.
+- Preserve already embedded stylesheet and classic-script data URLs, and retain CSS import layers and supports conditions when embedding imported stylesheets.
+- Recognize a byte-order mark or an HTML charset declaration in the first 1024 bytes, refuse undecodable HTML, and declare or mark UTF-8 in the output.
+- Keep file chooser inputs out of the sequential keyboard focus order. Their visible buttons remain keyboard operable.
+
+### v1.0.5 — Diagnostic report / source locations
 
 - Offer **Save check report** in Check for convertible, review, and blocked analysis results, independently of HTML creation.
 - Export a local UTF-8 `text/plain` `.txt` file containing the current language's status/explanation, selected entry, block/warning/reference counts, and every displayed finding with its human explanation and existing technical details. Source HTML/JavaScript bodies and binary contents are not included; inline `data:`, `javascript:`, and `vbscript:` payloads in technical target/detail fields are redacted. Filenames and reference targets are included, so users should review the report before sharing.
@@ -272,8 +279,8 @@ without reading documentation. Unsupported pages must explain why rather than ge
 - Retain the existing decorative shield beside the local-processing label. Input parsing, packaging, verification, limits, dependencies, and CSP are unchanged.
 - `tests/dialog-layout.test.cjs` covers source layout contracts and existing JA/EN confirmation/Help actions. It runs from the canonical repository check; actual viewport, wheel, touch, and focus behavior still require browser verification.
 
-## Shared mobile footer and Help metadata
+## Footer and app information
 
-- Hide only the informational page footer at the existing 760px mobile-workflow breakpoint; preserve functional actions and navigation.
-- Keep the entire existing build-information block, IDs, population and privacy text intact as the final Help scroll-body item, available on desktop and mobile.
+- Show the version, MIT license label, and repository link in the footer above 600px. Keep the workflow action bar available at its existing breakpoint.
+- Show version, license, UTC build time, and the full bundled MIT license in the final Help disclosure on desktop and mobile.
 - Preserve the existing Help Close/Escape behavior; this change does not add backdrop-click dismissal.

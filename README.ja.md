@@ -39,12 +39,12 @@ GitHub Pagesから読み込むのは最初のアプリHTMLだけです。追加�
 
 ### 単一HTML版を使う
 
-1. このリポジトリの [`dist/index.html`](https://github.com/ttomohisa/htmlapps-offline-web-packager/blob/main/dist/index.html) をダウンロードします。
+1. [GitHub Pagesの `index.html`](https://ttomohisa.github.io/htmlapps-offline-web-packager/index.html) を、ブラウザの「リンク先を保存」または「ページを保存」で保存します。形式を選べる場合は「HTMLのみ」を選びます。
 2. 現在のブラウザで開きます。
 3. HTML、ZIP、またはフォルダを追加します。
 4. 判定結果を確認し、対応可能なら単一HTMLを作成して保存します。
 
-一度HTMLをダウンロードすれば、アプリ本体の利用にサーバーは必要ありません。
+一度HTMLをダウンロードすれば、アプリ本体の利用にサーバーは必要ありません。通常版と自己展開版の各バージョンは [GitHub Releases](https://github.com/ttomohisa/htmlapps-offline-web-packager/releases) からも取得できます。
 
 ### ローカルでビルドする
 
@@ -134,7 +134,7 @@ ZIPのSTORE / DEFLATEはブラウザ標準APIで処理し、実行時に第三�
 3. `main` へpushするか、ActionsタブからPages workflowを手動実行します。
 4. 成功すると `https://ttomohisa.github.io/htmlapps-offline-web-packager/` で利用できます。
 
-デプロイ前にstandalone生成、外部通信ポリシー、必要ファイル、バージョン情報、回帰テストを確認します。
+デプロイ前に単一HTMLの生成、外部通信ポリシー、必要ファイル、バージョン情報、回帰テストを確認します。`app.config.json` の新しいバージョンが `main` に入ると、ビルド成功後に `vX.Y.Z` タグとGitHub Releaseが作成され、通常版と自己展開版が添付されます。リリースノートは `CHANGELOG.md` の同じバージョンの項目です。
 
 ## 開発・ビルド構成
 
@@ -199,7 +199,7 @@ Offline Web Packager自身は**完全ローカル処理**です。
 - standalone HTMLには `connect-src 'none'` を含むCSPを設定しています。
 - 入力ファイル本体は `localStorage` へ保存せず、ブラウザメモリで保持します。
 
-GitHub Pages版では最初のアプリHTMLを取得するための通信だけが必要です。ネット接続なしで使う場合は、ダウンロードした `dist/index.html` を直接開いてください。
+GitHub Pages版では最初のアプリHTMLを取得するための通信だけが必要です。ネット接続なしで使う場合は、ダウンロードした `index.html` を直接開いてください。
 
 **生成したHTMLと、このアプリ自身の通信は別です。** 生成HTMLを開いた後の動作は、元のHTML / JavaScriptに依存します。また、このツールはマルウェアスキャナーではなく、入力HTMLや生成HTMLを「安全」と保証するものではありません。
 
@@ -215,6 +215,8 @@ GitHub Pages版では最初のアプリHTMLを取得するための通信だけ�
 PC / スマートフォンを含む実ブラウザの確認手順と `file://` 回帰は [docs/CROSS_BROWSER_LAB.md](docs/CROSS_BROWSER_LAB.md) にまとめています。
 
 ## Limitations
+
+出力HTMLの文字コードはUTF-8です。入力HTMLの文字コードは宣言またはBOMから判定します。文字コードの指定がないHTMLはUTF-8で保存してから追加してください。
 
 - v1は対応範囲の静的ページをまとめるツールであり、汎用JavaScript Bundlerやフレームワークのビルド環境ではありません。
 - `fetch`、XMLHttpRequest、Modules、Worker、WASM loader、Service Worker等の実行時依存は検出しますが、自動で書き換えません。

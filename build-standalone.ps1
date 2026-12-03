@@ -335,12 +335,14 @@ $assetBundleJson = ConvertTo-SafeJson $assetBundle 50
 if (-not (Test-Path -LiteralPath $AppCorePath -PathType Leaf)) { throw "Application core script was not found: $AppCorePath" }
 $appCoreJs = [System.IO.File]::ReadAllText($AppCorePath, [System.Text.Encoding]::UTF8)
 if ($appCoreJs -match "(?i)</script") { throw "Application core script must not contain a literal </script sequence." }
+$licenseText = [System.IO.File]::ReadAllText((Join-Path $Root "LICENSE"), [System.Text.Encoding]::UTF8)
 $replacements = [ordered]@{
   "__APP_CONFIG_JSON__" = ConvertTo-SafeJson $appConfig 20
   "__BUILD_MANIFEST_JSON__" = ConvertTo-SafeJson $manifest 40
   "__EMBEDDED_ASSET_BUNDLE_JSON__" = $assetBundleJson
   "__APP_ICON_DATA_URI__" = $appIconDataUri
   "__APP_CORE_JS__" = $appCoreJs
+  "__APP_LICENSE_HTML__" = [System.Net.WebUtility]::HtmlEncode($licenseText)
 }
 $replacementExpectedCounts = @{
   "__APP_CONFIG_JSON__" = 1
@@ -348,6 +350,7 @@ $replacementExpectedCounts = @{
   "__EMBEDDED_ASSET_BUNDLE_JSON__" = 1
   "__APP_ICON_DATA_URI__" = 2
   "__APP_CORE_JS__" = 1
+  "__APP_LICENSE_HTML__" = 1
 }
 
 foreach ($entry in $replacements.GetEnumerator()) {

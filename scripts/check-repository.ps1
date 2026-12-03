@@ -253,6 +253,9 @@ if ($ForceDownload) { $buildArguments.ForceDownload = $true }
 
 & (Join-Path $Root "tests\build-output.test.ps1")
 
+& node (Join-Path $Root "tests/icon-brand.test.mjs")
+if ($LASTEXITCODE -ne 0) { throw "Icon brand regression failed." }
+
 Write-Host "[OK] Repository check passed." -ForegroundColor Green
 
 # WebRTC readiness DataChannel regression

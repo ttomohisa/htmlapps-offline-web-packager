@@ -1,10 +1,36 @@
 # Changelog
 
-## Unreleased
+## [1.0.5] - 2026-12-03
 
-- Hide only the informational mobile footer and move the existing build-information block intact to the end of Help.
+### Fixed
 
-- Clarify Japanese and English help by removing internal layout, implementation, and audit commentary while preserving usage guidance and cautions.
+- Preserve references after quoted `>` characters, handle HTML character references, and skip HTML comments during checks.
+- Preserve CSS import layers and supports conditions, and preserve already-embedded CSS and classic JavaScript. Check embedded JavaScript for the same runtime dependencies as inline scripts.
+- Read declared HTML encodings such as Shift_JIS and export UTF-8.
+- Correct offline download links, keyboard tab order, and reduced-motion scrolling.
+
+### Changed
+
+- Simplify the file picker layout and icons. At mobile widths, show a tap target for choosing HTML or ZIP.
+- Move version, build time, and the full MIT license to About this app. On desktop, the footer links to GitHub.
+- Publish both standalone HTML variants to GitHub Releases when a new version reaches `main`.
+
+### Added
+
+- Local UTF-8 diagnostic reports for all three analysis states, with editable sanitized `.txt` filenames, Japanese/English explanations, counts, and existing technical details.
+- Report availability tied to the current completed analysis; busy, replacement, entry-change, clear, and late-result guards. Source file bodies and inline data/script URL payloads are excluded, and reports carry a static-analysis/privacy notice.
+
+### Fixed
+
+- Inline JavaScript findings now point to the matching statement in the original HTML, including multiline script opening tags, multiple blocks, LF/CRLF, and import/export separator offsets.
+
+### Test maintenance
+
+- Fail fast after each Node test command in the existing validation/Pages regression steps so a later success cannot mask an earlier failure; jobs, triggers, runtimes, and permissions are unchanged.
+
+- Replaced stale v1.0.0 assertions in the cross-browser/drop tests with checks tied to the actual app config and version UI; preserved behavioral assertions.
+- Renamed three committed mojibake fixture paths to `猫.png`, `猫@2x.png`, and `背景.svg`, preserving their exact bytes and restoring the existing Japanese-path analyzer/package/verification coverage.
+- Added focused source-location and report VM tests, included by the existing analyzer and UX suites. Browser downloads, direct `file://` use, responsive behavior, and network activity are checked separately in Chromium.
 
 ## [1.0.4] - 2026-10-11
 
@@ -30,25 +56,6 @@
 - Synchronized the visible `v1.0.2` version and help release copy with the canonical config.
 - The full default build now refreshes the catalog public `offline-web-packager.html`; explicit or configured alternative output and readable-only builds leave it untouched.
 - Added header language/state/version regression tests and public-root build/variant guards.
-
-## [Unreleased]
-
-### Added
-
-- Local UTF-8 diagnostic reports for all three analysis states, with editable sanitized `.txt` filenames, Japanese/English explanations, counts, and existing technical details.
-- Report availability tied to the current completed analysis; busy, replacement, entry-change, clear, and late-result guards. Source file bodies and inline data/script URL payloads are excluded, and reports carry a static-analysis/privacy notice.
-
-### Fixed
-
-- Inline JavaScript findings now point to the matching statement in the original HTML, including multiline script opening tags, multiple blocks, LF/CRLF, and import/export separator offsets.
-
-### Test maintenance
-
-- Fail fast after each Node test command in the existing validation/Pages regression steps so a later success cannot mask an earlier failure; jobs, triggers, runtimes, and permissions are unchanged.
-
-- Replaced stale v1.0.0 assertions in the cross-browser/drop tests with checks tied to the actual app config and version UI; preserved behavioral assertions.
-- Renamed three committed mojibake fixture paths to `猫.png`, `猫@2x.png`, and `背景.svg`, preserving their exact bytes and restoring the existing Japanese-path analyzer/package/verification coverage.
-- Added focused source-location and report VM tests, included by the existing analyzer and UX suites. Actual browser downloads, direct `file://`, mobile/desktop visual/keyboard behavior, and browser network observation remain manual checks.
 
 ## [1.0.1] - 2026-10-02
 

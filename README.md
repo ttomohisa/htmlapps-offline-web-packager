@@ -38,12 +38,12 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-offline-web-packager/)
 
 ### Use the standalone HTML
 
-1. Download [`dist/index.html`](https://github.com/ttomohisa/htmlapps-offline-web-packager/blob/main/dist/index.html).
+1. Save [`index.html` from GitHub Pages](https://ttomohisa.github.io/htmlapps-offline-web-packager/index.html) using your browser’s **Save link as** or **Save page as** command. Choose **HTML only** if your browser offers that option.
 2. Open it in a current browser.
 3. Add an HTML file, ZIP, or folder.
 4. Review the result, create the standalone HTML when available, then save it.
 
-The app itself does not require a server after the HTML has been downloaded.
+The app itself does not require a server after the HTML has been downloaded. Versioned readable and self-extracting HTML files are also available under [GitHub Releases](https://github.com/ttomohisa/htmlapps-offline-web-packager/releases).
 
 ### Build it locally
 
@@ -135,7 +135,7 @@ The repository includes a workflow that builds the standalone HTML and publishes
 3. Push to `main`, or run the Pages workflow manually from the Actions tab.
 4. After a successful deployment, the app is available at `https://ttomohisa.github.io/htmlapps-offline-web-packager/`.
 
-The build verifies the standalone artifact, runtime network policy, required files, version information, and regression tests before deployment.
+The build verifies the standalone artifact, runtime network policy, required files, version information, and regression tests before deployment. When a new version in `app.config.json` reaches `main`, the successful build also publishes a `vX.Y.Z` tag and GitHub Release with both HTML variants. Release notes come from the matching version section in `CHANGELOG.md`.
 
 ## Development and build layout
 
@@ -200,7 +200,7 @@ Offline Web Packager itself performs fully local processing:
 - The standalone app includes a Content Security Policy with `connect-src 'none'`.
 - File contents are kept in memory rather than persisted to `localStorage`.
 
-The GitHub Pages version requires the initial app HTML request. For use without a network connection, open the downloaded `dist/index.html` locally.
+The GitHub Pages version requires the initial app HTML request. For use without a network connection, open the downloaded `index.html` locally.
 
 **Generated HTML is different from the packager itself.** Runtime behavior of the generated file depends on the original HTML / JavaScript. Offline Web Packager is not a malware scanner and does not certify an input or generated page as safe.
 
@@ -216,6 +216,8 @@ The app is designed for current Chrome, Edge, Firefox, and Safari, with capabili
 See [docs/CROSS_BROWSER_LAB.md](docs/CROSS_BROWSER_LAB.md) for the reproducible desktop/mobile browser test matrix and manual `file://` checks.
 
 ## Limitations
+
+HTML is exported in UTF-8. For input, the app reads the HTML charset declaration or the byte-order mark. Save undeclared HTML as UTF-8 before adding it.
 
 - v1 packages supported static page resources; it is not a general JavaScript bundler or framework build system.
 - Runtime data loading with `fetch`, XMLHttpRequest, modules, Workers, WASM loaders, Service Workers, and similar patterns is reported rather than automatically rewritten.

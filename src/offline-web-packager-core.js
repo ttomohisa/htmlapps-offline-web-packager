@@ -429,16 +429,99 @@
     return { kind: 'local', raw: classified.raw, path: normalized.path };
   }
 
-  function parseHtmlAttributes(tagSource) {
-    const attrs = Object.create(null);
-    const body = String(tagSource || '').replace(/^<\/?\s*[\w:-]+/i, '').replace(/\/?>\s*$/, '');
-    const re = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const HTML_ATTRIBUTE = /[\t\n\f\r ]+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'plaintext']);
+  const RESOURCE_ATTRIBUTES = {
+    img: { src: 'image', srcset: 'srcset' }, source: { src: 'media', srcset: 'srcset' },
+    video: { src: 'video', poster: 'image' }, audio: { src: 'audio' },
+    track: { src: 'track' }, input: { src: 'image' }
+  };
+
+  // Keep the source text and offsets intact without inserting user HTML into a live document.
+  function* htmlElements(text) {
+    const tokens = /<!--[\s\S]*?(?:--!?>|$)|<![^>]*>|<\/?([a-z][^\s/>]*)(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
     let match;
-    while ((match = re.exec(body))) {
+    while ((match = tokens.exec(text))) {
+      if (!match[1] || match[0][1] === '/') continue;
       const name = match[1].toLowerCase();
-      attrs[name] = match[2] ?? match[3] ?? match[4] ?? '';
+      const opening = match[0];
+      const bodyStart = tokens.lastIndex;
+      let closing = '', body = '';
+      if (RAW_TEXT_TAGS.has(name)) {
+        const endTag = name === 'plaintext' ? null : new RegExp(`</${name}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
+        if (endTag) endTag.lastIndex = bodyStart;
+        const end = endTag?.exec(text);
+        body = text.slice(bodyStart, end ? end.index : text.length);
+        closing = end?.[0] || '';
+        tokens.lastIndex = end ? endTag.lastIndex : text.length;
+      }
+      yield { name, opening, index: match.index, bodyStart, body, closing, end: tokens.lastIndex };
+    }
+  }
+
+  function decodeHtmlAttribute(value) {
+    if (!value.includes('&')) return value;
+    const named = { amp: '&', AMP: '&', quot: '"', QUOT: '"', apos: "'", lt: '<', LT: '<', gt: '>', GT: '>', nbsp: '\u00a0' };
+    return value.replace(/&(?:#([0-9]+);?|#[xX]([0-9a-fA-F]+);?|([A-Za-z][A-Za-z0-9]*);|([a-zA-Z]+)(?![=\w;]))/g, (token, decimal, hex, name, legacy) => {
+      // Decode only matched character-reference tokens, never source markup.
+      if (global.document) {
+        const decoder = global.document.createElement('template');
+        decoder.innerHTML = `<i data-value="${token}"></i>`;
+        const decoded = decoder.content?.firstElementChild?.getAttribute('data-value');
+        if (decoded != null) return decoded;
+      }
+      if (decimal || hex) {
+        const code = parseInt(decimal || hex, hex ? 16 : 10);
+        return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : '\ufffd';
+      }
+      const key = name || legacy;
+      if (key === 'apos' && legacy) return token;
+      return Object.hasOwn(named, key) ? named[key] : token;
+    });
+  }
+
+  function htmlAttributeMatches(opening) {
+    const attributesStart = opening.search(/[\t\n\f\r ]/);
+    if (attributesStart < 0) return [];
+    const pattern = new RegExp(HTML_ATTRIBUTE);
+    pattern.lastIndex = attributesStart;
+    return opening.matchAll(pattern);
+  }
+
+  function parseHtmlAttributes(opening) {
+    const attrs = Object.create(null);
+    for (const match of htmlAttributeMatches(opening)) {
+      const name = match[1].toLowerCase();
+      if (!Object.hasOwn(attrs, name)) attrs[name] = decodeHtmlAttribute(match[2] ?? match[3] ?? match[4] ?? '');
     }
     return attrs;
+  }
+
+  function charsetFromMeta(attrs) {
+    if (Object.hasOwn(attrs, 'charset')) return attrs.charset.trim();
+    if ((attrs['http-equiv'] || '').trim().toLowerCase() !== 'content-type') return '';
+    return attrs.content?.match(/charset\s*=\s*["']?([^\s;"']+)/i)?.[1] || '';
+  }
+
+  function decodeHtmlBytes(bytes, path) {
+    const bom = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
+      : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be'
+      : bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 'utf-8' : '';
+    let encoding = bom;
+    if (!encoding) {
+      const prefix = new TextDecoder('windows-1252').decode(bytes.subarray(0, 1024));
+      for (const element of htmlElements(prefix)) {
+        if (element.name !== 'meta') continue;
+        encoding = charsetFromMeta(parseHtmlAttributes(element.opening));
+        if (encoding) break;
+      }
+      if (/^utf-16(?:le|be)?$/i.test(encoding || '')) encoding = 'utf-8';
+    }
+    try {
+      return new TextDecoder(encoding || 'utf-8', { fatal: true }).decode(bytes);
+    } catch (_) {
+      throw new PackagerInputError('html-encoding-unsupported', 'HTMLの文字コードを読み取れません。', `${path}: ${encoding || 'UTF-8'}`);
+    }
   }
 
   function parseSrcset(value) {
@@ -516,6 +599,9 @@
   async function readRecordText(record) {
     if (!record) return '';
     if (typeof record.text === 'string') return record.text;
+    if (HTML_EXTENSIONS.has(extensionOf(record.path)) && (record.bytes != null || typeof record.file?.arrayBuffer === 'function')) {
+      return decodeHtmlBytes(await readRecordBytes(record), record.path);
+    }
     if (record.bytes != null) return new TextDecoder('utf-8', { fatal: false }).decode(toUint8Array(record.bytes));
     if (record.file && typeof record.file.text === 'function') return record.file.text();
     if (typeof record.text === 'function') return record.text();
@@ -626,135 +712,96 @@
       }
     }
 
-    function scanCss(text, path) {
+    function scanCss(text, path, baseHref = '') {
       const importRe = /@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s);]+))\s*\)?[^;]*;/gi;
       let match;
       while ((match = importRe.exec(text))) {
         const target = match[1] || match[2] || match[3] || '';
-        handleReference(path, target, 'css-import', '', { scan: 'css' });
+        handleReference(path, target, 'css-import', baseHref, { scan: 'css' });
       }
       const urlRe = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s][^)]*))\s*\)/gi;
       while ((match = urlRe.exec(text))) {
         const target = (match[1] ?? match[2] ?? match[3] ?? '').trim();
         if (!target || target.startsWith('#')) continue;
-        handleReference(path, target, 'css-url');
+        handleReference(path, target, 'css-url', baseHref);
       }
     }
 
     function scanHtml(text, path) {
-      let baseHref = '';
-      const baseTag = text.match(/<base\b[^>]*>/i);
-      if (baseTag) {
-        const attrs = parseHtmlAttributes(baseTag[0]);
-        baseHref = attrs.href || '';
-        const classified = classifyReference(baseHref);
-        if (classified.kind === 'external') addFinding('block', 'external-base-url', { path, target: baseHref });
-        else if (classified.kind === 'unsupported-scheme') addFinding('warning', 'unsupported-url-scheme', { path, target: baseHref, detail: classified.scheme });
-      }
+      const elements = [...htmlElements(text)];
+      const base = elements.find(element => element.name === 'base' && Object.hasOwn(parseHtmlAttributes(element.opening), 'href'));
+      const baseHref = base ? parseHtmlAttributes(base.opening).href : '';
+      const classifiedBase = classifyReference(baseHref);
+      if (classifiedBase.kind === 'external') addFinding('block', 'external-base-url', { path, target: baseHref });
+      else if (classifiedBase.kind === 'unsupported-scheme') addFinding('warning', 'unsupported-url-scheme', { path, target: baseHref, detail: classifiedBase.scheme });
 
-      const metaRe = /<meta\b[^>]*>/gi;
-      let tagMatch;
-      while ((tagMatch = metaRe.exec(text))) {
-        const attrs = parseHtmlAttributes(tagMatch[0]);
-        if ((attrs['http-equiv'] || '').toLowerCase() === 'content-security-policy') {
-          addFinding('warning', 'csp-present', { path, line: lineNumberFor(text, tagMatch.index), detail: attrs.content || '' });
+      for (const element of elements) {
+        const { name, opening, body, bodyStart, index } = element;
+        const attrs = parseHtmlAttributes(opening);
+        const line = () => lineNumberFor(text, index);
+        if (attrs.style) scanCss(attrs.style, path, baseHref);
+        for (const [attribute, kind] of Object.entries(RESOURCE_ATTRIBUTES[name] || {})) {
+          if (!attrs[attribute]) continue;
+          const targets = attribute === 'srcset' ? splitSrcset(attrs[attribute]) : [attrs[attribute]];
+          for (const target of targets) handleReference(path, target, kind, baseHref);
+        }
+        if (name === 'meta' && (attrs['http-equiv'] || '').toLowerCase() === 'content-security-policy') {
+          addFinding('warning', 'csp-present', { path, line: line(), detail: attrs.content || '' });
+        } else if (name === 'link' && attrs.href) {
+          const href = attrs.href;
+          const rel = (attrs.rel || '').toLowerCase().split(/\s+/);
+          if (rel.includes('manifest')) {
+            addFinding('block', 'pwa-manifest', { path, target: href, line: line() });
+            handleReference(path, href, 'manifest', baseHref);
+          } else if (rel.includes('stylesheet')) {
+            handleReference(path, href, 'stylesheet', baseHref, { scan: 'css' });
+          } else if (rel.some(value => ['icon', 'shortcut', 'apple-touch-icon', 'mask-icon'].includes(value))) {
+            handleReference(path, href, 'icon', baseHref);
+          } else if (rel.some(value => ['preload', 'modulepreload'].includes(value))) {
+            if (rel.includes('modulepreload')) addFinding('block', 'es-module', { path, target: href, line: line() });
+            handleReference(path, href, rel.includes('modulepreload') ? 'modulepreload' : 'preload', baseHref);
+          }
+        } else if (name === 'script') {
+          const moduleScript = (attrs.type || '').trim().toLowerCase() === 'module';
+          if (moduleScript) addFinding('block', 'es-module', { path, target: attrs.src || '', line: line() });
+          if (attrs.src) {
+            if (/^data:/i.test(attrs.src.trim())) {
+              const script = decodeTextDataUri(attrs.src.trim());
+              if (script !== null) scanJavaScript(script, path, line());
+            } else {
+              handleReference(path, attrs.src, moduleScript ? 'module-script' : 'script', baseHref, { scan: 'javascript' });
+            }
+          } else if (body) {
+            scanJavaScript(body, path, lineNumberFor(text, bodyStart));
+          }
+        } else if (name === 'iframe' && attrs.src) {
+          const ref = resolveVirtualReference(path, attrs.src, baseHref);
+          if (ref.kind === 'local') {
+            addFinding('block', 'local-iframe', { path, target: attrs.src, line: line() });
+            locateLocal(ref.path, path, attrs.src, 'iframe');
+          } else if (ref.kind === 'external') {
+            addFinding('block', 'external-resource', { path, target: attrs.src, kind: 'iframe' });
+          }
+        } else if (name === 'object' || name === 'embed') {
+          const target = attrs.data || attrs.src;
+          if (target) addFinding('warning', 'unsupported-embedded-object', { path, target, line: line() });
+        } else if (name === 'a' && attrs.href) {
+          const href = attrs.href;
+          const ref = resolveVirtualReference(path, href, baseHref);
+          if (ref.kind === 'external') {
+            addFinding('warning', 'external-link', { path, target: href, line: line() });
+          } else if (ref.kind === 'local') {
+            const navigation = HTML_EXTENSIONS.has(extensionOf(ref.path));
+            const actual = locateLocal(ref.path, path, href, navigation ? 'html-navigation' : 'local-link');
+            if (actual && actual !== path) {
+              const code = HTML_EXTENSIONS.has(extensionOf(actual)) ? 'multi-page-navigation' : 'local-file-link';
+              addFinding('block', code, { path, target: href, resolved: actual, line: line() });
+            }
+          }
+        } else if (name === 'style') {
+          scanCss(body, path, baseHref);
         }
       }
-
-      const linkRe = /<link\b[^>]*>/gi;
-      while ((tagMatch = linkRe.exec(text))) {
-        const attrs = parseHtmlAttributes(tagMatch[0]);
-        const href = attrs.href;
-        if (!href) continue;
-        const rel = (attrs.rel || '').toLowerCase().split(/\s+/).filter(Boolean);
-        if (rel.includes('manifest')) {
-          addFinding('block', 'pwa-manifest', { path, target: href, line: lineNumberFor(text, tagMatch.index) });
-          handleReference(path, href, 'manifest', baseHref);
-        } else if (rel.includes('stylesheet')) {
-          handleReference(path, href, 'stylesheet', baseHref, { scan: 'css' });
-        } else if (rel.some(value => ['icon', 'shortcut', 'apple-touch-icon', 'mask-icon'].includes(value))) {
-          handleReference(path, href, 'icon', baseHref);
-        } else if (rel.some(value => ['preload', 'modulepreload'].includes(value))) {
-          if (rel.includes('modulepreload')) addFinding('block', 'es-module', { path, target: href, line: lineNumberFor(text, tagMatch.index) });
-          handleReference(path, href, rel.includes('modulepreload') ? 'modulepreload' : 'preload', baseHref);
-        }
-      }
-
-      const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-      while ((tagMatch = scriptRe.exec(text))) {
-        const attrs = parseHtmlAttributes(`<script${tagMatch[1]}>`);
-        const moduleScript = (attrs.type || '').trim().toLowerCase() === 'module';
-        if (moduleScript) addFinding('block', 'es-module', { path, target: attrs.src || '', line: lineNumberFor(text, tagMatch.index) });
-        if (attrs.src) {
-          const actual = handleReference(path, attrs.src, moduleScript ? 'module-script' : 'script', baseHref, { scan: 'javascript' });
-          if (moduleScript && actual) queued.push({ path: actual, kind: 'javascript' });
-        } else if (tagMatch[2]) {
-          // The opening tag can span lines. Map body offsets back to the original HTML.
-          const bodyStart = tagMatch.index + tagMatch[0].indexOf('>') + 1;
-          scanJavaScript(tagMatch[2], path, lineNumberFor(text, bodyStart));
-        }
-      }
-
-      const resourceTags = [
-        ['img', 'src', 'image'], ['source', 'src', 'media'], ['video', 'src', 'video'], ['video', 'poster', 'image'],
-        ['audio', 'src', 'audio'], ['track', 'src', 'track'], ['input', 'src', 'image']
-      ];
-      for (const [tagName, attrName, kind] of resourceTags) {
-        const re = new RegExp(`<${tagName}\\b[^>]*>`, 'gi');
-        while ((tagMatch = re.exec(text))) {
-          const attrs = parseHtmlAttributes(tagMatch[0]);
-          if (attrs[attrName]) handleReference(path, attrs[attrName], kind, baseHref);
-          if (attrs.srcset) for (const target of splitSrcset(attrs.srcset)) handleReference(path, target, 'srcset', baseHref);
-        }
-      }
-
-      const iframeRe = /<iframe\b[^>]*>/gi;
-      while ((tagMatch = iframeRe.exec(text))) {
-        const attrs = parseHtmlAttributes(tagMatch[0]);
-        if (!attrs.src) continue;
-        const ref = resolveVirtualReference(path, attrs.src, baseHref);
-        if (ref.kind === 'local') {
-          addFinding('block', 'local-iframe', { path, target: attrs.src, line: lineNumberFor(text, tagMatch.index) });
-          locateLocal(ref.path, path, attrs.src, 'iframe');
-        } else if (ref.kind === 'external') {
-          addFinding('block', 'external-resource', { path, target: attrs.src, kind: 'iframe' });
-        }
-      }
-
-      const objectRe = /<(?:object|embed)\b[^>]*>/gi;
-      while ((tagMatch = objectRe.exec(text))) {
-        const attrs = parseHtmlAttributes(tagMatch[0]);
-        const target = attrs.data || attrs.src || '';
-        if (target) addFinding('warning', 'unsupported-embedded-object', { path, target, line: lineNumberFor(text, tagMatch.index) });
-      }
-
-      const anchorRe = /<a\b[^>]*>/gi;
-      while ((tagMatch = anchorRe.exec(text))) {
-        const attrs = parseHtmlAttributes(tagMatch[0]);
-        const href = attrs.href || '';
-        if (!href) continue;
-        const classified = classifyReference(href);
-        if (classified.kind === 'external') {
-          addFinding('warning', 'external-link', { path, target: href, line: lineNumberFor(text, tagMatch.index) });
-          continue;
-        }
-        if (classified.kind !== 'local') continue;
-        const ref = resolveVirtualReference(path, href, baseHref);
-        if (ref.kind !== 'local') continue;
-        const linkKind = HTML_EXTENSIONS.has(extensionOf(ref.path)) ? 'html-navigation' : 'local-link';
-        const actual = locateLocal(ref.path, path, href, linkKind);
-        if (!actual || actual === path) continue;
-        if (HTML_EXTENSIONS.has(extensionOf(actual))) {
-          addFinding('block', 'multi-page-navigation', { path, target: href, resolved: actual, line: lineNumberFor(text, tagMatch.index) });
-        } else {
-          addFinding('block', 'local-file-link', { path, target: href, resolved: actual, line: lineNumberFor(text, tagMatch.index) });
-        }
-      }
-
-      const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi;
-      while ((tagMatch = styleRe.exec(text))) scanCss(tagMatch[1] || '', path);
-      const styleAttrRe = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-      while ((tagMatch = styleAttrRe.exec(text))) scanCss(tagMatch[1] || tagMatch[2] || '', path);
     }
 
     let sizeIndex = 0;
@@ -869,15 +916,21 @@
     return output + source.slice(cursor);
   }
 
-  function replaceTagAttribute(tagSource, attributeName, value) {
-    const tag = String(tagSource || '');
+  function replaceTagAttribute(tag, attributeName, value) {
     const escaped = String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    const re = new RegExp(`(\\s${attributeName}\\s*=\\s*)(?:"[^"]*"|'[^']*'|[^\\s>]+)`, 'i');
-    if (re.test(tag)) return tag.replace(re, `$1"${escaped}"`);
+    for (const match of htmlAttributeMatches(tag)) {
+      if (match[1].toLowerCase() !== attributeName) continue;
+      const start = match.index;
+      const whitespace = match[0].match(/^\s+/)[0];
+      return `${tag.slice(0, start)}${whitespace}${match[1]}="${escaped}"${tag.slice(start + match[0].length)}`;
+    }
     const closeIndex = tag.lastIndexOf('>');
-    if (closeIndex < 0) return tag;
     const insertAt = tag[closeIndex - 1] === '/' ? closeIndex - 1 : closeIndex;
     return `${tag.slice(0, insertAt)} ${attributeName}="${escaped}"${tag.slice(insertAt)}`;
+  }
+
+  function cssDataUri(css) {
+    return `data:text/css;charset=utf-8;base64,${bytesToBase64(new TextEncoder().encode(css))}`;
   }
 
   function outputFilenameForEntry(entryHtml) {
@@ -942,15 +995,22 @@
     }
 
     let embeddedStylesheets = 0;
-    const linkRe = /<link\b[^>]*>/gi;
-    let match;
-    while ((match = linkRe.exec(output))) {
-      const attrs = parseHtmlAttributes(match[0]);
+    const elements = [...htmlElements(output)];
+    const sheets = [];
+    for (const { name, opening, body } of elements) {
+      if (name === 'style') sheets.push({ css: body });
+      if (name !== 'link') continue;
+      const attrs = parseHtmlAttributes(opening);
       const rel = (attrs.rel || '').toLowerCase().split(/\s+/).filter(Boolean);
       const href = attrs.href || '';
       if (!rel.includes('stylesheet') || !/^data:text\/css(?:[;,]|$)/i.test(href)) continue;
-      embeddedStylesheets += 1;
-      const css = decodeTextDataUri(href);
+      sheets.push({ href });
+    }
+    const seenSheets = new Set();
+    for (const sheet of sheets) {
+      if (sheet.href && seenSheets.has(sheet.href)) continue;
+      if (sheet.href) { seenSheets.add(sheet.href); embeddedStylesheets += 1; }
+      const css = sheet.css ?? decodeTextDataUri(sheet.href);
       if (css == null) {
         addFinding('block', 'generated-css-data-invalid', { path: outputName, target: 'embedded stylesheet' });
         continue;
@@ -965,16 +1025,19 @@
         const target = reference.target;
         if (!target || target.startsWith('#')) continue;
         const classified = classifyReference(target);
-        if (classified.kind === 'ignored') continue;
+        if (classified.kind === 'ignored') {
+          if (reference.kind === 'css-import' && /^data:text\/css(?:[;,]|$)/i.test(target)) sheets.push({ href: target });
+          continue;
+        }
         if (classified.kind === 'local') addFinding('block', 'generated-css-unresolved-reference', { path: outputName, target, detail: reference.kind });
         else if (classified.kind === 'external') addFinding('block', 'generated-css-external-reference', { path: outputName, target, detail: reference.kind });
         else addFinding('warning', 'generated-css-unsupported-reference', { path: outputName, target, detail: classified.scheme || reference.kind });
       }
     }
 
-    const anchorRe = /<a\b[^>]*>/gi;
-    while ((match = anchorRe.exec(output))) {
-      const attrs = parseHtmlAttributes(match[0]);
+    for (const { name, opening } of elements) {
+      if (name !== 'a') continue;
+      const attrs = parseHtmlAttributes(opening);
       const href = attrs.href || '';
       if (!href) continue;
       const resolved = resolveVirtualReference(outputName, href);
@@ -1052,19 +1115,36 @@
       return uri;
     }
 
-    async function rewriteCss(text, cssPath, stack = new Set()) {
+    async function rewriteCss(text, cssPath, stack = new Set(), baseHref = '') {
       let output = String(text || '');
       const importRe = /@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s);]+))\s*\)?\s*([^;]*);/gi;
-      output = await replaceAsync(output, importRe, async match => {
-        const target = match[1] || match[2] || match[3] || '';
-        const media = (match[4] || '').trim();
-        const resolved = resolveVirtualReference(cssPath, target);
-        if (resolved.kind === 'ignored') return match[0];
-        const importedPath = requireLocal(cssPath, target);
-        if (stack.has(importedPath)) throw new PackagerInputError('css-import-cycle', 'CSSの読み込みが循環しています。', importedPath);
-        const imported = await inlineCss(importedPath, new Set([...stack, cssPath]));
+      const imports = new Map();
+      for (const match of output.matchAll(importRe)) {
+        const target = match[1] || match[2] || match[3];
+        if (classifyReference(target).kind === 'ignored') {
+          imports.set(match.index, null);
+          continue;
+        }
+        const importedPath = requireLocal(cssPath, target, baseHref);
+        const css = await inlineCss(importedPath, stack);
         markEmbedded(importedPath);
-        return media ? `@media ${media}{\n${imported}\n}` : imported;
+        imports.set(match.index, css);
+      }
+      // Keep all imports at the top when a condition or nested import needs
+      // the browser's @import handling.
+      const preserveImports = [...output.matchAll(importRe)].some(match =>
+        /^(?:layer(?:\s|\(|$)|supports\s*\()/i.test(match[4].trim()) ||
+        imports.get(match.index) === null || /@import\s/i.test(imports.get(match.index))
+      );
+      output = await replaceAsync(output, importRe, (match, index) => {
+        const imported = imports.get(index);
+        if (imported === null) return match[0];
+        const condition = match[4].trim();
+        if (preserveImports) {
+          const uri = `data:text/css;charset=utf-8,${encodeURIComponent(imported)}`;
+          return `@import url("${uri}")${condition ? ` ${condition}` : ''};`;
+        }
+        return condition ? `@media ${condition}{\n${imported}\n}` : imported;
       });
       const urlRe = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s][^)]*))\s*\)/gi;
       output = await replaceAsync(output, urlRe, async match => {
@@ -1072,15 +1152,15 @@
         if (!target || target.startsWith('#')) return match[0];
         const classified = classifyReference(target);
         if (classified.kind === 'ignored') return match[0];
-        const assetPath = requireLocal(cssPath, target);
+        const assetPath = requireLocal(cssPath, target, baseHref);
         return `url("${await assetDataUri(assetPath)}${fragmentSuffix(target)}")`;
       });
       return output;
     }
 
     async function inlineCss(path, stack = new Set()) {
-      if (cssCache.has(path)) return cssCache.get(path);
       if (stack.has(path)) throw new PackagerInputError('css-import-cycle', 'CSSの読み込みが循環しています。', path);
+      if (cssCache.has(path)) return cssCache.get(path);
       const record = exact.get(path);
       const text = await readRecordText(record);
       const rewritten = await rewriteCss(text, path, new Set([...stack, path]));
@@ -1091,109 +1171,77 @@
     let html = await readRecordText(entryRecord);
     throwIfAborted(options.signal);
     reportProgress(options, 'package-prepare', 1, 1, selectedEntry);
-    let baseHref = '';
-    const baseTag = html.match(/<base\b[^>]*>/i);
-    if (baseTag) baseHref = parseHtmlAttributes(baseTag[0]).href || '';
+    const elements = [...htmlElements(html)];
+    const base = elements.find(element => element.name === 'base' && Object.hasOwn(parseHtmlAttributes(element.opening), 'href'));
+    const baseHref = base ? parseHtmlAttributes(base.opening).href : '';
+    const parts = [];
+    let cursor = 0;
 
-    const linkRe = /<link\b[^>]*>/gi;
-    html = await replaceAsync(html, linkRe, async match => {
-      const tag = match[0];
-      const attrs = parseHtmlAttributes(tag);
-      const href = attrs.href || '';
-      if (!href) return tag;
-      const rel = (attrs.rel || '').toLowerCase().split(/\s+/).filter(Boolean);
-      if (rel.includes('stylesheet')) {
-        const cssPath = requireLocal(selectedEntry, href, baseHref);
-        const css = await inlineCss(cssPath);
-        const uri = `data:text/css;charset=utf-8;base64,${bytesToBase64(new TextEncoder().encode(css))}`;
-        markEmbedded(cssPath);
-        return replaceTagAttribute(tag, 'href', uri);
-      }
-      if (rel.some(value => ['icon', 'shortcut', 'apple-touch-icon', 'mask-icon', 'preload'].includes(value))) {
-        const resolved = resolveVirtualReference(selectedEntry, href, baseHref);
-        if (resolved.kind === 'local' && exact.has(resolved.path)) return replaceTagAttribute(tag, 'href', `${await assetDataUri(resolved.path)}${fragmentSuffix(href)}`);
-      }
-      return tag;
-    });
-
-    const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\s*\/\s*script\s*>/gi;
-    html = await replaceAsync(html, scriptRe, async match => {
-      const tag = match[0];
-      const opening = tag.slice(0, tag.indexOf('>') + 1);
+    for (const { name, opening, index, end, body, closing } of elements) {
+      throwIfAborted(options.signal);
       const attrs = parseHtmlAttributes(opening);
-      if (!attrs.src) return tag;
-      const scriptPath = requireLocal(selectedEntry, attrs.src, baseHref);
-      const uri = await assetDataUri(scriptPath);
-      const rewrittenOpening = replaceTagAttribute(opening, 'src', uri);
-      return `${rewrittenOpening}${match[2] || ''}<` + `/script>`;
-    });
-
-    const resourceSpecs = [
-      ['img', ['src', 'srcset']], ['source', ['src', 'srcset']], ['video', ['src', 'poster']],
-      ['audio', ['src']], ['track', ['src']], ['input', ['src']]
-    ];
-    for (const [tagName, attributes] of resourceSpecs) {
-      const tagRe = new RegExp(`<${tagName}\\b[^>]*>`, 'gi');
-      html = await replaceAsync(html, tagRe, async match => {
-        let tag = match[0];
-        let attrs = parseHtmlAttributes(tag);
-        for (const attr of attributes) {
-          const value = attrs[attr];
-          if (!value) continue;
-          if (attr === 'srcset') {
-            const candidates = [];
-            for (const candidate of parseSrcset(value)) {
-              const ref = resolveVirtualReference(selectedEntry, candidate.url, baseHref);
-              const descriptor = candidate.descriptor ? ` ${candidate.descriptor}` : '';
-              if (ref.kind === 'local') {
-                const uri = await assetDataUri(requireLocal(selectedEntry, candidate.url, baseHref));
-                candidates.push(`${uri}${fragmentSuffix(candidate.url)}${descriptor}`);
-              } else {
-                candidates.push(`${candidate.url}${descriptor}`);
-              }
-            }
-            tag = replaceTagAttribute(tag, attr, candidates.join(', '));
-          } else {
-            const ref = resolveVirtualReference(selectedEntry, value, baseHref);
-            if (ref.kind === 'local') {
-              const uri = await assetDataUri(requireLocal(selectedEntry, value, baseHref));
-              tag = replaceTagAttribute(tag, attr, `${uri}${fragmentSuffix(value)}`);
-            }
-          }
-          attrs = parseHtmlAttributes(tag);
+      let tag = opening;
+      let content = body;
+      if (name === 'meta' && charsetFromMeta(attrs)) {
+        if (Object.hasOwn(attrs, 'charset')) tag = replaceTagAttribute(tag, 'charset', 'utf-8');
+        if (attrs.content && (attrs['http-equiv'] || '').trim().toLowerCase() === 'content-type') {
+          tag = replaceTagAttribute(tag, 'content', attrs.content.replace(/(charset\s*=\s*)["']?[^\s;"']+["']?/i, '$1utf-8'));
         }
-        return tag;
-      });
-    }
-
-    const anchorRe = /<a\b[^>]*>/gi;
-    html = await replaceAsync(html, anchorRe, async match => {
-      const tag = match[0];
-      const attrs = parseHtmlAttributes(tag);
-      const href = attrs.href || '';
-      if (!href) return tag;
-      const resolved = resolveVirtualReference(selectedEntry, href, baseHref);
-      if (resolved.kind === 'local' && resolved.path === selectedEntry) {
-        return replaceTagAttribute(tag, 'href', queryFragmentSuffix(href) || '#');
+      } else if (name === 'link' && attrs.href) {
+        const rel = (attrs.rel || '').toLowerCase().split(/\s+/);
+        const ref = resolveVirtualReference(selectedEntry, attrs.href, baseHref);
+        if (rel.includes('stylesheet') && ref.kind !== 'ignored') {
+          const cssPath = requireLocal(selectedEntry, attrs.href, baseHref);
+          const css = await inlineCss(cssPath);
+          markEmbedded(cssPath);
+          tag = replaceTagAttribute(tag, 'href', cssDataUri(css));
+        } else if (ref.kind === 'local' && rel.some(value => ['icon', 'shortcut', 'apple-touch-icon', 'mask-icon', 'preload'].includes(value))) {
+          const path = requireLocal(selectedEntry, attrs.href, baseHref);
+          tag = replaceTagAttribute(tag, 'href', `${await assetDataUri(path)}${fragmentSuffix(attrs.href)}`);
+        }
+      } else if (name === 'script' && attrs.src && classifyReference(attrs.src).kind !== 'ignored') {
+        const scriptPath = requireLocal(selectedEntry, attrs.src, baseHref);
+        tag = replaceTagAttribute(tag, 'src', await assetDataUri(scriptPath));
+      } else if (name === 'a' && attrs.href) {
+        const ref = resolveVirtualReference(selectedEntry, attrs.href, baseHref);
+        if (ref.kind === 'local' && ref.path === selectedEntry) {
+          tag = replaceTagAttribute(tag, 'href', queryFragmentSuffix(attrs.href) || '#');
+        }
+      } else if (name === 'style') {
+        content = await rewriteCss(body, selectedEntry, new Set(), baseHref);
       }
-      return tag;
-    });
-
-    const styleRe = /<style\b([^>]*)>([\s\S]*?)<\s*\/\s*style\s*>/gi;
-    html = await replaceAsync(html, styleRe, async match => {
-      const opening = match[0].slice(0, match[0].indexOf('>') + 1);
-      const css = await rewriteCss(match[2] || '', selectedEntry);
-      return `${opening}${css}<` + `/style>`;
-    });
-
-    const styleAttrRe = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-    html = await replaceAsync(html, styleAttrRe, async match => {
-      const css = await rewriteCss(match[1] || match[2] || '', selectedEntry);
-      const escaped = css.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-      return ` style="${escaped}"`;
-    });
-
+      for (const attribute of Object.keys(RESOURCE_ATTRIBUTES[name] || {})) {
+        const value = attrs[attribute];
+        if (!value) continue;
+        if (attribute === 'srcset') {
+          const candidates = [];
+          for (const { url, descriptor } of parseSrcset(value)) {
+            const ref = resolveVirtualReference(selectedEntry, url, baseHref);
+            const target = ref.kind === 'local' ? `${await assetDataUri(requireLocal(selectedEntry, url, baseHref))}${fragmentSuffix(url)}` : url;
+            candidates.push(descriptor ? `${target} ${descriptor}` : target);
+          }
+          tag = replaceTagAttribute(tag, attribute, candidates.join(', '));
+        } else if (resolveVirtualReference(selectedEntry, value, baseHref).kind === 'local') {
+          const path = requireLocal(selectedEntry, value, baseHref);
+          tag = replaceTagAttribute(tag, attribute, `${await assetDataUri(path)}${fragmentSuffix(value)}`);
+        }
+      }
+      if (attrs.style) {
+        const css = await rewriteCss(attrs.style, selectedEntry, new Set(), baseHref);
+        if (css !== attrs.style) tag = replaceTagAttribute(tag, 'style', css);
+      }
+      if (tag !== opening || content !== body) {
+        parts.push(html.slice(cursor, index), tag, content, closing);
+        cursor = end;
+      }
+    }
+    parts.push(html.slice(cursor));
+    html = parts.join('');
     if (!/^\s*<!doctype\b/i.test(html)) html = `<!doctype html>\n${html}`;
+    // A BOM also covers documents without an early charset declaration.
+    if (/[^\x00-\x7f]/.test(html) && ![...htmlElements(html.slice(0, 300))].some(({ name, opening }) =>
+      name === 'meta' && /^utf-8$/i.test(charsetFromMeta(parseHtmlAttributes(opening)))
+    )) html = `\ufeff${html}`;
     const outputBytes = new TextEncoder().encode(html).byteLength;
     const embeddedFiles = [...embedded].sort((a, b) => a.localeCompare(b, 'en'));
     const filename = outputFilenameForEntry(selectedEntry);

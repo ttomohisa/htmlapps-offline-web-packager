@@ -11,6 +11,7 @@ on:
       - "tests/**"
       - "scripts/**"
       - "app.config.json"
+      - "LICENSE"
       - "dependencies.json"
       - "dependencies.lock.json"
       - "schemas/dependencies*.json"

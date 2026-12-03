@@ -8,7 +8,8 @@ param(
     "__BUILD_MANIFEST_JSON__",
     "__EMBEDDED_ASSET_BUNDLE_JSON__",
     "__APP_ICON_DATA_URI__",
-    "__APP_CORE_JS__"
+    "__APP_CORE_JS__",
+    "__APP_LICENSE_HTML__"
   )
 )
 
