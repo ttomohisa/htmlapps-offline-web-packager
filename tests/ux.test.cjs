@@ -27,7 +27,10 @@ assert.match(source, /class="icon-button header-icon-button" id="helpButton"/);
 assert.match(source, /dialog\[open\] \{ display:flex; flex-direction:column; \}/);
 assert.match(source, /id="chooseHtmlButton" data-kind="html"/);
 assert.match(source, /id="chooseZipButton" data-kind="zip"/);
-assert.match(source, /viewBox="0 0 32 32"/);
+for (const button of ['chooseHtmlButton', 'chooseZipButton', 'chooseFolderButton']) {
+  const markup = source.match(new RegExp(`<button[^>]*id="${button}"[^>]*>[^]*?</button>`))[0];
+  assert.match(markup, /<svg viewBox="0 0 24 24"[^>]*stroke="currentColor"/);
+}
 assert.match(source, /data-kind="zip"[^>]*>[\s\S]*?currentColor/);
 assert.doesNotMatch(source, /data-kind="zip"[^\n]*#6d5b2a/);
 assert.match(source, /id="dropzone"[^>]*role="button"[^>]*tabindex="0"/);
