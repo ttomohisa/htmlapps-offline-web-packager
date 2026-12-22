@@ -29,7 +29,7 @@ async function main() {
     for (const file of ['dist/index.html', 'dist/index.self-extract.html', 'offline-web-packager.html']) {
       for (const language of ['ja', 'en']) {
         for (const [width, height] of [[1360, 900], [761, 568], [760, 568], [601, 568], [600, 568], [360, 640], [320, 568], [393, 252]]) {
-          const context = await browser.newContext({ viewport: { width, height }, locale: language, reducedMotion: 'reduce' });
+          const context = await browser.newContext({ viewport: { width, height }, locale: language, reducedMotion: 'reduce', hasTouch: width === 320 });
           const page = await context.newPage();
           const errors = [], requests = [];
           page.on('pageerror', error => errors.push(error.message));
@@ -124,15 +124,46 @@ async function main() {
             await page.mouse.wheel(0, 400);
             await page.waitForTimeout(100);
             assert.equal(await page.evaluate(() => scrollY), beforeScroll, label + ': background locked');
+            const opener = page.locator('#helpButton');
+            const dialog = page.locator('#helpDialog');
+            const restoresFocus = async reason => {
+              assert.equal(await dialog.isVisible(), false, label + ': ' + reason);
+              assert.ok(await opener.evaluate(el => el === document.activeElement), label + ': focus restored after ' + reason);
+            };
+            const openWithKeyboard = async () => {
+              await opener.focus();
+              await page.keyboard.press('Enter');
+              await dialog.waitFor();
+            };
             await page.keyboard.press('Escape');
-            assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Escape');
-            await page.locator('#helpButton').click();
+            await restoresFocus('Escape');
+            await openWithKeyboard();
             await page.locator('#closeHelpButton').click();
-            assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': reopen and Close');
-            await page.locator('#helpButton').click();
-            await page.mouse.click(2, 1);
-            assert.equal(await page.locator('#helpDialog').isVisible(), true, label + ': pre-existing no backdrop dismissal');
-            await page.locator('#closeHelpButton').click();
+            await restoresFocus('Close');
+
+            await openWithKeyboard();
+            // Check both directions: pointerdown/up on different sides is not a backdrop click.
+            const target = await page.locator('#helpTitle').boundingBox();
+            const inside = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
+            const outside = { x: 2, y: 1 };
+            await page.mouse.click(inside.x, inside.y);
+            assert.ok(await dialog.isVisible(), label + ': inner click does not dismiss');
+            await dialog.evaluate(el => el.click());
+            assert.ok(await dialog.isVisible(), label + ': zero-coordinate activation does not dismiss');
+            for (const [from, to] of [[inside, outside], [outside, inside], [outside, { x: 26, y: 1 }]]) {
+              await page.mouse.move(from.x, from.y);
+              await page.mouse.down();
+              await page.mouse.move(to.x, to.y, { steps: 3 });
+              await page.mouse.up();
+              assert.ok(await dialog.isVisible(), label + ': drag does not dismiss');
+            }
+            await page.mouse.click(outside.x, outside.y);
+            await restoresFocus('true backdrop click');
+            if (width === 320) {
+              await openWithKeyboard();
+              await page.touchscreen.tap(outside.x, outside.y);
+              await restoresFocus('true backdrop tap');
+            }
             if(file!=='offline-web-packager.html' && language==='ja' && width===360) await smoke(page,results,file);
             assert.deepEqual(errors, [], label + ': console errors');
             assert.deepEqual(requests, [], label + ': external runtime requests');
