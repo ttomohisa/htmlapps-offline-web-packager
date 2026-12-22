@@ -1847,8 +1847,8 @@ SOFTWARE.
   <script>
     (() => {
       'use strict';
-      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Offline Web Packager","nameJa":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.5","description":"Analyze local HTML, ZIP, or web-page folders entirely in the browser and package supported static pages into one HTML file without uploading input data.","descriptionJa":"手元のHTML、ZIP、Webページ一式をブラウザ内だけで解析し、対応範囲の静的ページを1つのHTMLにまとめます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-offline-web-packager"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":2,"selfExtractWarningMb":1}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-03T10:11:30.4637534Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.5"},"dependencies":[]};
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Offline Web Packager","nameJa":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.6","description":"Analyze local HTML, ZIP, or web-page folders entirely in the browser and package supported static pages into one HTML file without uploading input data.","descriptionJa":"手元のHTML、ZIP、Webページ一式をブラウザ内だけで解析し、対応範囲の静的ページを1つのHTMLにまとめます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-offline-web-packager"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":2,"selfExtractWarningMb":1}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-22T16:11:15.7542072Z","app":{"name":"Offline Web Packager","slug":"offline-web-packager","version":"1.0.6"},"dependencies":[]};
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const Core = window.OfflineWebPackagerCore;
       if (!Core) throw new Error('OfflineWebPackagerCore was not initialized.');
@@ -2619,7 +2619,74 @@ SOFTWARE.
       dropzone.addEventListener('drop',handleDrop);
       $('#mobilePrimaryAction').addEventListener('click',()=>{ const action=$('#mobilePrimaryAction').dataset.action; if (action==='create') createHtmlButton.click(); else if (action==='save') $('#saveHtmlButton').click(); else if (action==='result') { resultPanel.scrollIntoView({block:'start'}); requestAnimationFrame(()=>$('#resultTitle').focus({preventScroll:true})); } });
       $('#languageButton').addEventListener('click',()=>{ state.language=state.language==='ja'?'en':'ja'; applyLanguage(); });
-      const helpDialog=$('#helpDialog'); let helpRestoreFocus=null; function closeHelp(){ helpDialog.close(); if (helpRestoreFocus instanceof HTMLElement && helpRestoreFocus.isConnected) helpRestoreFocus.focus({preventScroll:true}); helpRestoreFocus=null; } $('#helpButton').addEventListener('click',()=>{ helpRestoreFocus=document.activeElement; helpDialog.showModal(); requestAnimationFrame(()=>$('#closeHelpButton').focus({preventScroll:true})); }); $('#closeHelpButton').addEventListener('click',closeHelp); helpDialog.addEventListener('cancel',event=>{ event.preventDefault(); closeHelp(); });
+      const helpDialog = $('#helpDialog');
+      let helpRestoreFocus = null;
+      let helpBackdropPress = null;
+      function closeHelp() {
+        helpBackdropPress = null;
+        helpDialog.close();
+        if (helpRestoreFocus instanceof HTMLElement && helpRestoreFocus.isConnected) helpRestoreFocus.focus({preventScroll:true});
+        helpRestoreFocus = null;
+      }
+      $('#helpButton').addEventListener('click', () => {
+        helpRestoreFocus = document.activeElement;
+        helpDialog.showModal();
+        requestAnimationFrame(() => {
+          if (helpDialog.open) $('#closeHelpButton').focus({preventScroll:true});
+        });
+      });
+      $('#closeHelpButton').addEventListener('click', closeHelp);
+      helpDialog.addEventListener('cancel', event => { event.preventDefault(); closeHelp(); });
+
+      // Clicks on ::backdrop are retargeted to the dialog itself. A click on its
+      // own padding, a drag across the edge, or keyboard activation is not dismissal.
+      function isHelpBackdrop(event) {
+        if (event.target !== helpDialog) return false;
+        const bounds = helpDialog.getBoundingClientRect();
+        return event.clientX < bounds.left || event.clientX >= bounds.right ||
+          event.clientY < bounds.top || event.clientY >= bounds.bottom;
+      }
+      const helpBackdropTapSlop = 10;
+      function movedFromHelpBackdropPress(event, press) {
+        return Math.hypot(event.clientX - press.x, event.clientY - press.y) > helpBackdropTapSlop;
+      }
+      helpDialog.addEventListener('pointerdown', event => {
+        helpBackdropPress = event.isTrusted && event.isPrimary && event.button === 0 && isHelpBackdrop(event)
+          ? { id: event.pointerId, x: event.clientX, y: event.clientY, confirmed: true, released: false }
+          : null;
+      });
+      helpDialog.addEventListener('pointermove', event => {
+        const press = helpBackdropPress;
+        if (press && !press.released && press.id === event.pointerId &&
+            (!isHelpBackdrop(event) || movedFromHelpBackdropPress(event, press))) helpBackdropPress = null;
+        // Some WebKit mouse sequences report the next press as a pointermove
+        // with a changed button. Require its accompanying native mousedown too.
+        if (!press && event.isTrusted && event.isPrimary && event.pointerType === 'mouse' &&
+            event.button === 0 && event.buttons === 1 && isHelpBackdrop(event)) {
+          helpBackdropPress = { id: event.pointerId, x: event.clientX, y: event.clientY, confirmed: false, released: false };
+        }
+      });
+      helpDialog.addEventListener('mousedown', event => {
+        const press = helpBackdropPress;
+        if (!press || press.confirmed) return;
+        if (event.isTrusted && event.button === 0 && event.buttons === 1 && isHelpBackdrop(event) &&
+            event.clientX === press.x && event.clientY === press.y) press.confirmed = true;
+        else helpBackdropPress = null;
+      });
+      helpDialog.addEventListener('pointerup', event => {
+        const press = helpBackdropPress;
+        if (!press || event.pointerId !== press.id) return;
+        if (press.confirmed && event.isTrusted && event.button === 0 && isHelpBackdrop(event) && !movedFromHelpBackdropPress(event, press)) {
+          press.released = true;
+        } else helpBackdropPress = null;
+      });
+      helpDialog.addEventListener('pointercancel', () => { helpBackdropPress = null; });
+      helpDialog.addEventListener('click', event => {
+        const press = helpBackdropPress;
+        helpBackdropPress = null;
+        if (helpDialog.open && press?.released && event.isTrusted && event.detail > 0 &&
+            isHelpBackdrop(event) && !movedFromHelpBackdropPress(event, press)) closeHelp();
+      });
 
       window.StandaloneAssets = Object.freeze({ manifest:BUILD_MANIFEST, bundle:assetBundle, list(){ return Object.entries(assetBundle.dependencies || {}).flatMap(([dependencyId,dependency])=>Object.keys(dependency.assets || {}).map(assetKey=>`${dependencyId}/${assetKey}`)); }, async bytesAsync(){ throw new Error('No embedded runtime dependency assets are configured.'); }, async blobUrlAsync(){ throw new Error('No embedded runtime dependency assets are configured.'); } });
       $('#footerVersion').textContent=`v${APP_CONFIG.version}`;

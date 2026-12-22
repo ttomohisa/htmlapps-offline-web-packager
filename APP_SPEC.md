@@ -7,7 +7,7 @@
 - **Purpose:** Inspect a local HTML file, ZIP, or web-page folder entirely in the browser, decide whether it can be packaged into one HTML file, explain blocking issues without pretending conversion succeeded, and package supported static pages.
 - **Repository:** `ttomohisa/htmlapps-offline-web-packager`
 - **Privacy model:** The app itself performs fully local processing. Input files are not uploaded. The runtime behavior of generated HTML remains dependent on the original HTML / JavaScript.
-- **Release status:** v1.0.5 maintenance release
+- **Release status:** v1.0.6 maintenance release
 
 - **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips. Show the `完全ローカル処理` / `Fully local processing` badge above the workflow at viewport widths over 760px.
 
@@ -283,4 +283,4 @@ without reading documentation. Unsupported pages must explain why rather than ge
 
 - Show the version, MIT license label, and repository link in the footer above 600px. Keep the workflow action bar available at its existing breakpoint.
 - Show version, license, UTC build time, and the full bundled MIT license in the final Help disclosure on desktop and mobile.
-- Preserve the existing Help Close/Escape behavior; this change does not add backdrop-click dismissal.
+- Help closes with ×, Escape, or a click or tap that begins and ends outside the dialog. Keyboard activation of internal controls, scrolling, and dragging across the edge do not dismiss it. Closing returns focus to the opener; confirmation behavior is unchanged.

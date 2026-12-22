@@ -19,7 +19,7 @@ test('desktop footer has version, license, and repository link and is hidden at 
   assert.match(html, /@media \(max-width:600px\) \{\s*footer \{ display:none; \}/);
   assert.match(html, /@media \(max-width:760px\) \{[\s\S]*?\.mobile-action-bar:not\(\[hidden\]\)/);
 });
-test('existing Help Close/Escape behavior is preserved without adding backdrop dismissal',()=>{
- assert.doesNotMatch(html,/helpDialog\.addEventListener\('click'/);
- assert.match(html,/helpDialog\.addEventListener\('cancel',event=>\{ event\.preventDefault\(\); closeHelp\(\); \}\)/);
+test('Help retains the explicit Close and Escape actions', () => {
+  assert.match(html, /\$\('#closeHelpButton'\)\.addEventListener\('click',\s*closeHelp\)/);
+  assert.match(html, /helpDialog\.addEventListener\('cancel',\s*event\s*=>\s*\{\s*event\.preventDefault\(\);\s*closeHelp\(\);\s*\}\)/);
 });

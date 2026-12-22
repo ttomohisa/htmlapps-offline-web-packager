@@ -62,7 +62,7 @@ The standard Windows build does not require Node.js, Python, or a local web serv
 5. The generated HTML is checked again for unresolved local references and missed embedded dependencies.
 6. Select **Save HTML** to save the result to your device.
 
-Help and confirmation dialogs keep the background page still. In a short window, scroll inside the confirmation body to reach Cancel and the action button; Close stays at the top. Input replacement, clearing input, and discarding generated HTML use this same layout.
+Close Help with ×, Esc, or a click or tap outside the dialog. Help and confirmation dialogs keep the background page still. In a short window, scroll inside the confirmation body to reach Cancel and the action button; Close stays at the top. Input replacement, clearing input, and discarding generated HTML use this same layout.
 
 ### Result states
 

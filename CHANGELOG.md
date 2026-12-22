@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.6]
+
+### Fixed
+
+- Close Help when clicking or tapping outside it. Close and Escape still work, and dragging across the edge or using a control inside does not dismiss Help.
+
 ## [1.0.5] - 2026-12-03
 
 ### Fixed
