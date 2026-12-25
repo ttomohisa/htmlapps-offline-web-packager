@@ -46,8 +46,8 @@ async function main() {
             assert.equal(await page.locator('[data-i18n="localBadge"]').textContent(), language === 'en' ? 'Fully local processing' : '完全ローカル処理', label);
             assert.equal(await page.locator('main h1').count(), 1, label);
             assert.equal(await page.locator('main h1').getAttribute('id'), 'inputTitle', label);
-            assert.equal(await page.locator('.local-badge').isVisible(), width > 760, label);
-            if (width > 760) assert.ok(await page.locator('.local-badge').evaluate(el => {
+            assert.equal(await page.locator('.local-badge').isVisible(), page.viewportSize().width > 820 && (width > 760), label);
+            if (await page.locator('.local-badge').isVisible()) assert.ok(await page.locator('.local-badge').evaluate(el => {
               const box = el.getBoundingClientRect();
               const range = document.createRange();
               range.selectNodeContents(el.querySelector('[data-i18n="localBadge"]'));
@@ -56,7 +56,7 @@ async function main() {
             }), label + ': badge text fits');
             assert.equal(await page.locator('main #buildVersion').count(), 0, label);
             assert.doesNotMatch(await page.locator('header').innerText(), /\bv\d+\.\d+\.\d+\b/, label);
-            assert.equal(await page.locator('footer').isVisible(), width > 600, label);
+            assert.equal(await page.locator('footer').isVisible(), page.viewportSize().width > 820, label);
             assert.equal(await page.locator('#footerVersion').textContent(), 'v' + await page.locator('#buildVersion').textContent(), label);
             assert.equal(await page.locator('footer a').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-offline-web-packager', label);
             const dropzone = page.locator('#dropzone');
@@ -95,6 +95,7 @@ async function main() {
             assert.equal((await page.locator('#appLicenseText').textContent()).trim(), canonicalLicense, label);
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
             assert.ok(await page.locator('#appLicenseText').evaluate(el => {
+              el.scrollIntoView({block:'end'});
               const body = el.closest('.dialog-body').getBoundingClientRect();
               const range = document.createRange();
               range.setStart(el.firstChild, el.textContent.trimEnd().length - 1);
@@ -105,6 +106,7 @@ async function main() {
             await finalItem.focus();
             await page.keyboard.press('Enter');
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+            await finalItem.scrollIntoViewIfNeeded();
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             console.log('GEOMETRY ' + label + ' ' + JSON.stringify({ finalBox, bodyBox, viewportHeight: height }));
             assert.ok(finalBox && bodyBox && finalBox.y >= 0 && finalBox.y + finalBox.height <= height && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');

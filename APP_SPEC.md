@@ -281,6 +281,14 @@ without reading documentation. Unsupported pages must explain why rather than ge
 
 ## Footer and app information
 
-- Show the version, MIT license label, and repository link in the footer above 600px. Keep the workflow action bar available at its existing breakpoint.
+- Show the version, MIT license label, and repository link in the footer above 820px. Keep the workflow action bar available at its existing breakpoint.
 - Show version, license, UTC build time, and the full bundled MIT license in the final Help disclosure on desktop and mobile.
 - Help closes with ×, Escape, or a click or tap that begins and ends outside the dialog. Keyboard activation of internal controls, scrolling, and dragging across the edge do not dismiss it. Closing returns focus to the opener; confirmation behavior is unchanged.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.

@@ -11,7 +11,7 @@ module.exports = function loadApp({ sourcePath, language = 'en', savedLanguage =
   const payload = source.match(/<script id="self-extract-payload" type="application\/octet-stream">([\s\S]*?)<\/script>/);
   if (payload) source = gunzipSync(Buffer.from(payload[1].replace(/\s/g, ''), 'base64')).toString('utf8');
   const scripts = [...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
-  let script = scripts.at(-1)[1];
+  let script = scripts.filter(m => !m[0].startsWith('<script data-bk-info-actions')).at(-1)[1];
   const config = JSON.parse(fs.readFileSync(path.join(root, 'app.config.json'), 'utf8'));
   script = script.replace('__APP_CONFIG_JSON__', JSON.stringify(config))
     .replace('__BUILD_MANIFEST_JSON__', '{}').replace('__EMBEDDED_ASSET_BUNDLE_JSON__', '{}');
