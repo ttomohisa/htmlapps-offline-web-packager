@@ -7,7 +7,7 @@
 - **Purpose:** Inspect a local HTML file, ZIP, or web-page folder entirely in the browser, decide whether it can be packaged into one HTML file, explain blocking issues without pretending conversion succeeded, and package supported static pages.
 - **Repository:** `ttomohisa/htmlapps-offline-web-packager`
 - **Privacy model:** The app itself performs fully local processing. Input files are not uploaded. The runtime behavior of generated HTML remains dependent on the original HTML / JavaScript.
-- **Release status:** v1.0.6 maintenance release
+- **Release status:** v1.0.7 maintenance release
 
 - **Header:** Show target language `EN` in Japanese and `JA` in English, with localized target-language accessible labels/tooltips. Show the `完全ローカル処理` / `Fully local processing` badge above the workflow at viewport widths over 760px.
 
@@ -292,3 +292,7 @@ without reading documentation. Unsupported pages must explain why rather than ge
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
+
+## v1.0.7 — Interaction requirements
+
+Reject empty start pages before packaging and offer a different HTML file. Keep the previous project on an empty single-file selection.

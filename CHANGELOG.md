@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.7] - 2026-12-26
+
+- Reject empty start pages before packaging and offer a different HTML file. Keep the previous project on an empty single-file selection.
+
 ## Unreleased
 
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
